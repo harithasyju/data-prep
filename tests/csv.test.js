@@ -1,0 +1,8 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { parseCSV, serializeCSV, profileData, applyOperation } from '../csv.js'
+test('CSV quoted commas, quotes and multiline values round trip',()=>{const d=parseCSV('name,notes\n"Ada, L","Said ""hi""\nagain"\n');assert.deepEqual(d.rows,[['Ada, L','Said "hi"\nagain']]);assert.deepEqual(parseCSV(serializeCSV(d)),d)})
+test('BOM, tabs, repeated/blank headers and short rows',()=>{assert.deepEqual(parseCSV('\uFEFFa\t\ta\n1\t2').columns,['a','Column 2','a (2)']);assert.deepEqual(parseCSV('a,b\n1\n').rows,[['1','']] )})
+test('invalid input rejected',()=>{assert.throws(()=>parseCSV('a,b\n"bad'));assert.throws(()=>parseCSV('a,b\n1,2,3'))})
+test('profile duplicates and missing values',()=>{const d=parseCSV('name,value\n Alice ,1\n Alice ,1\nBob,\nCara,3\n');const p=profileData(d);assert.equal(p.duplicateRows,1);assert.equal(p.missingCells,1)})
+test('transformations, missing fill and delete',()=>{const d=parseCSV('name,value\n Alice ,1\n Alice ,1\nBob,\nCara,3\n');assert.equal(applyOperation(d,{type:'removeDuplicates'}).rows.length,3);assert.equal(applyOperation(d,{type:'trimWhitespace',column:'*'}).rows[0][0],'Alice');assert.equal(applyOperation(d,{type:'fillMissing',column:'value',strategy:'mean'}).rows[2][1],'1.666667');assert.deepEqual(applyOperation(d,{type:'dropColumn',column:'value'}).columns,['name']);assert.equal(applyOperation(d,{type:'renameColumn',column:'name',value:'customer'}).columns[0],'customer');assert.match(applyOperation(d,{type:'findReplace',column:'name',find:'Alice',replace:'Ada'}).rows[0][0],/Ada/)})
