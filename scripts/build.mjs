@@ -14,3 +14,6 @@ if (!original.includes(replacement)) {
   if (!original.includes(old)) throw Error('Privacy notice changed; update the privacy copy before building.');
   writeFileSync(path, original.replace(old,replacement));
 }
+
+// SEO: update generated files only, preserving existing index.html verification and analytics tags.
+await import('./seo.mjs');
