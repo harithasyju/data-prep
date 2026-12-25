@@ -11,4 +11,4 @@ run_worker_first = ["/api/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "dataprep-events"
-database_id = "REPLACE_WITH_REAL_DATABASE_ID"
+database_id = "03afa206-8049-46ff-a194-c4d35b060fd3"
