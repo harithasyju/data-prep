@@ -12,3 +12,6 @@ run_worker_first = ["/api/*"]
 binding = "DB"
 database_name = "dataprep-events"
 database_id = "03afa206-8049-46ff-a194-c4d35b060fd3"
+
+# Intentionally omit production D1 from PR previews. CSV cleaning runs locally.
+[previews]

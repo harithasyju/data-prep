@@ -33,3 +33,12 @@ test('metrics require token and return aggregate rows, not file data',async()=>{
  const r=await worker.fetch(new Request(metrics,{headers:{Authorization:'Bearer test-token'}}),{DB:db,METRICS_ADMIN_TOKEN:'test-token'});
  assert.equal(r.status,200); assert.deepEqual((await r.json()).records,db.records);
 });
+
+test('previews without D1 serve assets while analytics remain unavailable', async () => {
+  const env = { ASSETS: { fetch: request => new Response(new URL(request.url).pathname) } };
+  const asset = await worker.fetch(new Request('https://preview.example/engine/parse.js'), env);
+  assert.equal(await asset.text(), '/engine/parse.js');
+  assert.equal((await worker.fetch(req({event:'csv_opened'}), env)).status, 503);
+  const metrics = new Request('https://preview.example/api/metrics');
+  assert.equal((await worker.fetch(metrics, env)).status, 503);
+});
