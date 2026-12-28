@@ -64,7 +64,7 @@ export async function processLocal(state, action, options = {}) {
   dialog.className = 'job-progress'
   dialog.setAttribute('aria-label', 'Local processing')
   dialog.innerHTML =
-    '<p role="status">Processing locally…</p><progress aria-label="Processing"></progress><button class="secondary-btn" id="cancel-job">Cancel</button>'
+    '<p role="status">Processing locally…</p><small>Cancel to stop this task. Your approved data stays intact.</small><progress aria-label="Processing"></progress><button class="secondary-btn" id="cancel-job">Cancel</button>'
   const cancel = () => queue.stop()
   dialog.querySelector('button').onclick = cancel
   dialog.oncancel = cancel

@@ -72,3 +72,5 @@ File contents are processed in memory in the browser and never submitted to a se
 MIT — see LICENSE.
 
 See [Performance and reliability](PERFORMANCE.md) for browser benchmarks, cancellation, recovery and resource limits.
+
+See the [UX and accessibility review](UX.md) for onboarding tasks, UI states and browser coverage.

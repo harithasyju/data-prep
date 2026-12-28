@@ -53,6 +53,7 @@ def smoke(page, origin):
     page.set_viewport_size({"width": 1280, "height": 800})
     page.click("#redo-btn")
     expect(page.locator(".history-step")).to_have_count(1)
+    page.once("dialog", lambda dialog: dialog.accept())
     page.set_input_files("#file-input", {
         "name": "example.csv", "mimeType": "text/csv",
         "buffer": b'name,n\n Ada ,=1+1\n Ada ,=1+1\n'
@@ -128,6 +129,7 @@ def smoke(page, origin):
     page.click("#add-rule button")
     rules = json.loads(artifact("#save-contract"))
     assert len(rules["rules"]) == 2
+    page.once("dialog", lambda dialog: dialog.accept())
     page.set_input_files("#file-input", {"name": "other.csv", "mimeType": "text/csv",
                                          "buffer": b"name,n\n Ada ,2\n Ada ,2"})
     expect(page.locator("#notice")).to_contain_text("2 rows loaded")
