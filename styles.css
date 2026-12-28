@@ -28,3 +28,8 @@ dialog.review::backdrop{background:#111b3866}
 .review-scroll{overflow:auto;background:#f6f8fc}
 .review footer{justify-content:flex-end}
 .review .diff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:13px}
+.review .portable{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:18px}
+.review .checks h2:not(:first-child){margin-top:22px}
+.review input{max-width:100%;min-width:0;padding:9px;border:1px solid #ccd3e1;border-radius:8px}
+.review #range-fields input{width:120px}
+.review pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
