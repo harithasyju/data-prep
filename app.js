@@ -1,3 +1,4 @@
+import {welcome as landing} from './onboarding.js'
 import {processLocal,dispose,cancelPending} from './jobs.js'
 import {openComparison} from './comparison-ui.js'
 import {historyTools,bindPortable} from './portability.js'
@@ -11,7 +12,11 @@ const state = { original:null, data:null, past:[], future:[], operations:[], fil
 const ICONS={spark:'✦',upload:'↥',check:'✓',undo:'↶',redo:'↷',download:'↓',arrow:'→',trash:'×',info:'ⓘ'};
 const h = (value) => String(value??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const count = x => new Intl.NumberFormat('en-US').format(x);
-const notify = (message, isError=false) => { if(message==='Superseded')return; els.notice.textContent=message;els.notice.className='toast show'+(isError?' error':'');clearTimeout(notify.timer);notify.timer=setTimeout(()=>els.notice.className='toast',3500) };
+const notify = (message, isError=false) => { if(message==='Superseded')return; els.notice.textContent=message;els.notice.className='toast show'+(isError?' error':'');clearTimeout(notify.timer);notify.timer=setTimeout(()=>els.notice.className='toast',8000) };
+// Clear stale status overlays as soon as the user starts another action.
+for (const event of ['pointerdown', 'keydown']) {
+  document.addEventListener(event, () => els.notice.classList.remove('show'), true)
+}
 const download = (name, content, mime) => {const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 const track = (event) => { try { const k='dataprep-local-usage';const data=JSON.parse(localStorage.getItem(k)||'{}');data[event]=(data[event]||0)+1;localStorage.setItem(k,JSON.stringify(data)); }catch{} };
 
@@ -21,6 +26,7 @@ function sample() {
 async function handleFile(file, source = 'file') {
   clearTimeout(searchTimer)
   if (!file) return
+  if (state.data && !confirm("Replace the current dataset and clear its history if the new file loads? Download any work you need first.")) return
   if (!/\.(csv|tsv|txt)$/i.test(file.name))
     return notify('Choose a .csv, .tsv or .txt file.', true)
   if (file.size > 15 * 1024 * 1024)
@@ -49,12 +55,13 @@ async function handleFile(file, source = 'file') {
     })
     cachedData = data
     cachedOverview = view
+    destination = '.workspace-main h1'
     render()
     track('datasets_opened')
     trackProductEvent(source === 'sample' ? 'sample_opened' : 'csv_opened')
-    notify(count(data.rowCount) + ' rows loaded successfully')
+    notify(count(data.rowCount) + (data.rowCount === 1 ? ' row' : ' rows') + ' loaded successfully')
   } catch (error) {
-    if (error.message !== 'Superseded') notify(error.message, true)
+    if (error.message !== 'Superseded') notify(error.message + ' File not loaded. Check Help and try again.', true)
   }
 }
 async function readText(file) {
@@ -188,17 +195,63 @@ let cachedData,
   searchTimer,
   generation = 0
 const stat=(label,val,sub,icon)=>`<div class="stat"><div class="stat-top"><span>${label}</span><span class="stat-icon">${icon}</span></div><strong>${val}</strong><small>${sub}</small></div>`;
-const landing=()=>`<section class="hero"><div class="eyebrow"><span class="pulse"></span> THE DATA CLEANING WORKSPACE</div><h1>Messy CSVs in.<br><em>Clean data out.</em></h1><p>Fix missing values, remove duplicates, and standardize messy datasets in seconds. No signup. No uploads to a server. Just better data.</p><div class="hero-badges"><span>✧ 100% browser-based</span><span>◈ Free to use</span><span>♢ No account needed</span></div></section><section id="drop-zone" class="drop-zone" tabindex="0" role="button" aria-label="Upload a CSV file"><div class="drop-icon">↥</div><h2>Drop your CSV file here</h2><p>or <span class="fake-link">browse files</span> from your computer</p><small>CSV, TSV or TXT · 15 MiB · 100,000 rows · 150 columns · processed locally</small></section><button id="open-comparison" class="secondary-btn compare-landing">⇄ Compare two datasets</button><div class="divider-word">OR TRY IT OUT</div><button class="sample-btn" id="sample-btn"><span class="sample-icon">▤</span><span><strong>Explore with sample data</strong><small>Load a messy customer dataset and try every feature</small></span><span>→</span></button><div class="section-head"><div><div class="eyebrow smaller">MADE FOR YOUR WORKFLOW</div><h2>Everything your dataset needs.</h2></div><p>Practical cleanup tools without spreadsheets, scripts, or complicated setup.</p></div><div class="feature-grid"><div class="feature-card"><div class="feature-icon purple">▦</div><h3>Instant data profiling</h3><p>Spot missing values, duplicates and column types before touching a single row.</p></div><div class="feature-card"><div class="feature-icon blue">⚡</div><h3>One-click transformations</h3><p>Trim spaces, standardize text, fill missing values and drop duplicates.</p></div><div class="feature-card"><div class="feature-icon green">↶</div><h3>Undo with confidence</h3><p>Review changes, roll back operations, and download a reusable cleaning recipe.</p></div></div><section class="how" id="how-it-works"><div class="section-head"><div><div class="eyebrow smaller">HOW IT WORKS</div><h2>Three steps to cleaner data.</h2></div></div><div class="steps"><div><b>01</b><h3>Bring your data</h3><p>Drag in a CSV, TSV or TXT file. The file stays on your device.</p></div><div><b>02</b><h3>Clean it up</h3><p>Explore issues and apply the fixes that make sense to you.</p></div><div><b>03</b><h3>Take it with you</h3><p>Export your cleaned CSV and reuse your transformation recipe.</p></div></div></section>`;
-function operationForm(){const cols=state.data.columns;const options=cols.map(c=>`<option value="${h(c)}" ${c===state.selected?'selected':''}>${h(c)}</option>`).join('');return `<div class="op-panel"><div class="panel-title">CLEANING TOOLS <span>8 OPERATIONS</span></div><div class="tool-group"><label class="tool-label">QUICK FIXES</label><button class="tool-button" data-op="dedupe"><span class="tool-ico">⊞</span><span><b>Remove duplicates</b><small>Remove identical rows</small></span><span>→</span></button><button class="tool-button" data-op="trim"><span class="tool-ico">⌁</span><span><b>Trim whitespace</b><small>Clean spaces in all columns</small></span><span>→</span></button><button class="tool-button" data-op="dropall"><span class="tool-ico">⊘</span><span><b>Drop incomplete rows</b><small>Keep only complete records</small></span><span>→</span></button></div><div class="tool-group"><label class="tool-label" for="column-select">COLUMN TOOLS</label><select id="column-select">${options}</select><div class="two-col"><button class="small-tool" data-op="lower">a↓ <span>Lowercase</span></button><button class="small-tool" data-op="upper">A↑ <span>Uppercase</span></button><button class="small-tool" data-op="title">Aa <span>Title case</span></button><button class="small-tool" data-op="dropcol">⊖ <span>Delete column</span></button></div><label class="field-label" for="fill-strategy">Fill missing values</label><select id="fill-strategy"><option value="custom">With custom text</option><option value="mean">With numeric mean</option><option value="median">With numeric median</option></select><div class="field-row"><input id="fill-input" placeholder="Replacement value"/><button class="action-small" data-op="fill">Fill</button></div><label class="field-label" for="rename-input">Rename column</label><div class="field-row"><input id="rename-input" placeholder="New column name"/><button class="action-small" data-op="rename">Rename</button></div><label class="field-label" for="find-input">Find and replace (exact text)</label><input id="find-input" placeholder="Find text"/><div class="field-row"><input id="replace-input" placeholder="Replace with"/><button class="action-small" data-op="replace">Replace</button></div><button class="outline-wide" data-op="dropselected">Drop rows missing this column</button></div></div>`}
-function overview(){const d=state.data,p=view.profile;const issues=p.columns.filter(c=>c.missing>0);return `<div class="workspace-head"><div><div class="bread">Workspace <span>/</span> ${h(state.filename)}</div><h1>Dataset overview <span class="dataset-tag">CSV</span></h1><p>Understand your data at a glance and fix what needs attention.</p></div><div class="workspace-actions"><button class="secondary-btn" id="new-file">↥ New file</button><button class="primary-btn" id="export-btn">↓ Export CSV</button></div></div><div class="stats-grid">${stat('Total rows',count(p.rowCount),'Records in your dataset','▤')}${stat('Columns',count(p.columnCount),'Fields detected','▥')}${stat('Missing values',count(p.missingCells),`${p.missingPercent.toFixed(1)}% of cells`,'◇')}${stat('Duplicate rows',count(p.duplicateRows),'Exact matches','⊞')}</div><div class="content-grid"><section class="surface"><div class="surface-head"><div><h2>Data health</h2><p>Completeness by column</p></div><span class="pill">${p.columns.length} columns</span></div><div class="health-list">${p.columns.map(c=>`<div class="health-row"><div class="health-info"><b title="${h(c.name)}">${h(c.name)}</b><span>${c.missing} missing</span></div><div class="progress"><div style="width:${c.completeness}%;background:${c.completeness>=90?'#23ae8c':c.completeness>=70?'#e5a84d':'#e7777a'}"></div></div><strong>${c.completeness}%</strong></div>`).join('')}</div></section><section class="surface insights"><div class="surface-head"><div><h2>Data insights</h2><p>What we found</p></div><span class="insight-icon">✦</span></div>${p.duplicateRows?`<div class="insight-item"><span class="insight-dot warn">!</span><div><strong>${count(p.duplicateRows)} duplicate rows</strong><p>Identical records may affect your analysis.</p></div></div>`:''}${issues.length?`<div class="insight-item"><span class="insight-dot warn">!</span><div><strong>${issues.length} columns with missing data</strong><p>Consider filling values or removing incomplete records.</p></div></div>`:''}<div class="insight-item"><span class="insight-dot success">✓</span><div><strong>${p.columnCount} columns profiled</strong><p>Column types and completeness are ready for review.</p></div></div>${!p.duplicateRows&&!issues.length?`<div class="clean-message">Looks great! No missing cells or exact duplicate rows found.</div>`:''}<button class="outline-wide" id="view-columns">Explore column details →</button></section></div><section class="surface preview"><div class="surface-head"><div><h2>Dataset preview</h2><p>Showing the first ${Math.min(8,d.rowCount)} of ${count(d.rowCount)} records</p></div><button class="text-btn" id="view-rows">View all rows →</button></div>${dataTable(view.sample,d.columns,0)}</section>`}
-function dataTable(rows,cols,offset=0){return `<div class="table-wrap"><table><thead><tr><th class="row-index">#</th>${cols.map(c=>`<th>${h(c)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr><td class="row-index">${offset+i+1}</td>${r.map(v=>`<td class="${v.trim()===''?'missing':''}" title="${h(v)}">${v.trim()===''?'—':h(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length+1}" class="empty-table">No rows to display</td></tr>`}</tbody></table></div>`}
+function operationForm(){const cols=state.data.columns;const options=cols.map(c=>`<option value="${h(c)}" ${c===state.selected?'selected':''}>${h(c)}</option>`).join('');return `<div role="region" aria-label="Cleaning tools" class="op-panel"><div class="panel-title" id="cleaning">Cleaning tools <span>Preview first</span></div><div class="tool-group"><label class="tool-label">QUICK FIXES</label><button class="tool-button" data-op="dedupe"><span class="tool-ico">⊞</span><span><b>Remove duplicates</b><small>Remove identical rows</small></span><span>→</span></button><button class="tool-button" data-op="trim"><span class="tool-ico">⌁</span><span><b>Trim whitespace</b><small>Clean spaces in all columns</small></span><span>→</span></button><button class="tool-button" data-op="dropall"><span class="tool-ico">⊘</span><span><b>Drop incomplete rows</b><small>Keep only complete records</small></span><span>→</span></button></div><div class="tool-group"><label class="tool-label" for="column-select">COLUMN TOOLS</label><select id="column-select">${options}</select><div class="two-col"><button class="small-tool" data-op="lower">a↓ <span>Lowercase</span></button><button class="small-tool" data-op="upper">A↑ <span>Uppercase</span></button><button class="small-tool" data-op="title">Aa <span>Title case</span></button><button class="small-tool" data-op="dropcol">⊖ <span>Delete column</span></button></div><label class="field-label" for="fill-strategy">Fill missing values</label><select id="fill-strategy"><option value="custom">With custom text</option><option value="mean">With numeric mean</option><option value="median">With numeric median</option></select><div class="field-row"><input aria-label="Replacement value" id="fill-input" placeholder="Replacement value"/><button class="action-small" data-op="fill">Fill</button></div><label class="field-label" for="rename-input">Rename column</label><div class="field-row"><input id="rename-input" placeholder="New column name"/><button class="action-small" data-op="rename">Rename</button></div><label class="field-label" for="find-input">Find and replace (exact text)</label><input id="find-input" placeholder="Find text"/><div class="field-row"><input aria-label="Replace with" id="replace-input" placeholder="Replace with"/><button class="action-small" data-op="replace">Replace</button></div><button class="outline-wide" data-op="dropselected">Drop rows missing this column</button></div></div>`}
+function overview(){const d=state.data,p=view.profile;const issues=p.columns.filter(c=>c.missing>0);return `<div class="workspace-head"><div><div class="bread">Workspace <span>/</span> ${h(state.filename)}</div><h1>Dataset overview <span class="dataset-tag">CSV</span></h1><p>Working copy · ${state.operations.length} approved step${state.operations.length === 1 ? "" : "s"}. Export to keep your work.</p></div><div class="workspace-actions"><button class="secondary-btn" id="new-file">↥ New file</button><button class="primary-btn" id="export-btn">↓ Export CSV</button></div></div><div class="stats-grid">${stat('Total rows',count(p.rowCount),'Records in your dataset','▤')}${stat('Columns',count(p.columnCount),'Fields detected','▥')}${stat('Missing values',count(p.missingCells),`${p.missingPercent.toFixed(1)}% of cells`,'◇')}${stat('Duplicate rows',count(p.duplicateRows),'Exact matches','⊞')}</div>${p.duplicateRows?'<button class="suggest" id="preview-duplicates">Preview removing duplicate rows →</button>':'<p>No exact duplicate rows found. Check missing values in Data forensics.</p>'}<div class="content-grid"><section class="surface"><div class="surface-head"><div><h2>Data health</h2><p>Completeness by column</p></div><span class="pill">${p.columns.length} columns</span></div><div class="health-list">${p.columns.map(c=>`<div class="health-row"><div class="health-info"><b title="${h(c.name)}">${h(c.name)}</b><span>${c.missing} missing</span></div><div class="progress"><div style="width:${c.completeness}%;background:${c.completeness>=90?'#23ae8c':c.completeness>=70?'#e5a84d':'#e7777a'}"></div></div><strong>${c.completeness}%</strong></div>`).join('')}</div></section><section class="surface insights"><div class="surface-head"><div><h2>Data insights</h2><p>What we found</p></div><span class="insight-icon">✦</span></div>${p.duplicateRows?`<div class="insight-item"><span class="insight-dot warn">!</span><div><strong>${count(p.duplicateRows)} duplicate rows</strong><p>Identical records may affect your analysis.</p></div></div>`:''}${issues.length?`<div class="insight-item"><span class="insight-dot warn">!</span><div><strong>${issues.length} columns with missing data</strong><p>Consider filling values or removing incomplete records.</p></div></div>`:''}<div class="insight-item"><span class="insight-dot success">✓</span><div><strong>${p.columnCount} columns profiled</strong><p>Column types and completeness are ready for review.</p></div></div>${!p.duplicateRows&&!issues.length?`<div class="clean-message">Looks great! No missing cells or exact duplicate rows found.</div>`:''}<button class="outline-wide" id="view-columns">Explore column details →</button></section></div><section class="surface preview"><div class="surface-head"><div><h2>Dataset preview</h2><p>Showing the first ${Math.min(8,d.rowCount)} of ${count(d.rowCount)} records</p></div><button class="text-btn" id="view-rows">View all rows →</button></div>${dataTable(view.sample,d.columns,0)}</section>`}
+function dataTable(rows,cols,offset=0){return `<div class="table-wrap" tabindex="0" role="region" aria-label="Dataset rows"><table aria-label="Current records"><thead><tr><th class="row-index">#</th>${cols.map(c=>`<th>${h(c)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map((r,i)=>`<tr><td class="row-index">${offset+i+1}</td>${r.map(v=>`<td class="${v.trim()===''?'missing':''}" title="${h(v)}">${v.trim()===''?'—':h(v)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${cols.length+1}" class="empty-table">No rows to display. Try a shorter search</td></tr>`}</tbody></table></div>`}
 function tableView(){const d=state.data;const {rows,total,page,pages}=view;state.page=page;const start=page*30;return `<div class="workspace-head"><div><div class="bread">Workspace <span>/</span> Data explorer</div><h1>Explore your data</h1><p>Search and inspect your cleaned dataset.</p></div><button class="primary-btn" id="export-btn">↓ Export CSV</button></div><section class="surface"><div class="surface-head"><div><h2>All records</h2><p>${count(total)} matching rows · ${d.columns.length} columns</p></div><div class="search-wrap">⌕ <input id="table-search" placeholder="Search any cell..." value="${h(state.filter)}" aria-label="Search dataset"/></div></div>${dataTable(rows,d.columns,start)}<div class="pagination"><span>Page ${state.page+1} of ${pages}</span><div><button id="prev-page" ${state.page===0?'disabled':''}>← Previous</button><button id="next-page" ${state.page===pages-1?'disabled':''}>Next →</button></div></div><div class="table-tip">Tip: Search matches cell contents. Source data is only in this browser session.</div></section>`}
-function columnView(){const d=state.data,p=view.profile;return `<div class="workspace-head"><div><div class="bread">Workspace <span>/</span> Column explorer</div><h1>Column insights</h1><p>Understand individual fields and their quality.</p></div><button class="primary-btn" id="export-btn">↓ Export CSV</button></div><div class="column-card-grid">${p.columns.map(c=>`<div class="surface column-card"><div class="column-header"><span class="column-badge">${c.type==='number'?'#':c.type==='date'?'◷':'Aa'}</span><span class="pill">${c.type}</span></div><h3>${h(c.name)}</h3><div class="column-metrics"><div><small>Complete</small><strong>${c.completeness}%</strong></div><div><small>Unique</small><strong>${count(c.unique)}</strong></div><div><small>Missing</small><strong>${count(c.missing)}</strong></div></div><div class="progress"><div style="width:${c.completeness}%;background:#3c83f6"></div></div><small class="example-label">EXAMPLE VALUES</small><p class="examples">${c.examples.map(h).join(' · ')||'No values available'}</p></div>`).join('')}</div>`}
-function historyView(){return `<div class="workspace-head"><div><div class="bread">Workspace <span>/</span> History</div><h1>Cleaning history</h1><p>A transparent record of every transformation in this session.</p></div><div class="workspace-actions"><button class="secondary-btn" id="export-raw">Export raw CSV</button><button class="secondary-btn" id="import-recipe">↥ Apply recipe</button><button class="secondary-btn" id="export-recipe">↓ Save recipe</button><button class="primary-btn" id="export-btn">↓ Export CSV</button></div></div><section class="surface history-surface">${state.operations.length?state.operations.map((op,i)=>`<div class="history-step"><div class="step-number">${i+1}</div><div><strong>${h(operationName(op))}</strong><p>Applied to your local dataset</p></div><span class="pill success-pill">✓ Applied</span></div>`).join(''):`<div class="history-empty"><div>↶</div><h2>No changes yet</h2><p>Use the cleaning tools to start transforming your data. Your steps will appear here.</p></div>`}</section><div class="recipe-note">♢ Recipes contain operation settings, not your dataset. Export a recipe to save and repeat your workflow.</div>${historyTools}`}
-function workspace(){return `<div class="workspace-shell"><aside class="sidebar"><div class="sidebar-label">WORKSPACE</div><button class="side-link ${state.tab==='overview'?'active':''}" data-tab="overview">▦ <span>Overview</span></button><button class="side-link ${state.tab==='forensics'?'active':''}" data-tab="forensics">◎ <span>Data forensics</span></button><button class="side-link ${state.tab==='table'?'active':''}" data-tab="table">▤ <span>Data explorer</span></button><button class="side-link ${state.tab==='columns'?'active':''}" data-tab="columns">▥ <span>Column insights</span></button><button class="side-link ${state.tab==='history'?'active':''}" data-tab="history">↶ <span>History <small>${state.operations.length}</small></span></button><button id="open-comparison" class="side-link">⇄ <span>Compare datasets</span></button><div class="sidebar-bottom"><div class="privacy-card"><span>♢</span><strong>Your data is private.</strong><p>Everything runs locally in your browser. Files are never sent to our servers.</p></div><button class="side-new" id="start-over">+ Start new dataset</button></div></aside><main class="workspace-main">${!view&&state.tab!=='history'?'<p role="status">Preparing view…</p>':state.tab==='overview'?overview():state.tab==='forensics'?report(state.data,state.rules,view):state.tab==='table'?tableView():state.tab==='columns'?columnView():historyView()}<footer class="workspace-foot"><span>DataPrep Studio · Local processing</span><span>${count(state.data.rowCount)} rows · ${state.data.columns.length} columns</span></footer></main>${operationForm()}</div><div class="floating-actions"><button id="undo-btn" title="Undo" ${!state.past.length?'disabled':''}>↶ Undo</button><button id="redo-btn" title="Redo" ${!state.future.length?'disabled':''}>↷ Redo</button></div>`}
-function draw() {
+function columnView(){const d=state.data,p=view.profile;return `<div class="workspace-head"><div><div class="bread">Workspace <span>/</span> Column explorer</div><h1>Column insights</h1><p>Types are inferred from values. Check examples and missing counts before setting rules.</p></div><button class="primary-btn" id="export-btn">↓ Export CSV</button></div><div class="column-card-grid">${p.columns.map(c=>`<div class="surface column-card"><div class="column-header"><span class="column-badge">${c.type==='number'?'#':c.type==='date'?'◷':'Aa'}</span><span class="pill">${c.type}</span></div><h2>${h(c.name)}</h2><div class="column-metrics"><div><small>Complete</small><strong>${c.completeness}%</strong></div><div><small>Unique</small><strong>${count(c.unique)}</strong></div><div><small>Missing</small><strong>${count(c.missing)}</strong></div></div><div class="progress"><div style="width:${c.completeness}%;background:#3c83f6"></div></div><small class="example-label">EXAMPLE VALUES</small><p class="examples">${c.examples.map(h).join(' · ')||'No values available'}</p></div>`).join('')}</div>`}
+function historyView(){return `<div class="workspace-head"><div><div class="bread">Workspace <span>/</span> History</div><h1>Cleaning history</h1><p>Only approved steps appear here. Undo covers up to 30 recent steps.</p></div><div class="workspace-actions"><button class="secondary-btn" id="export-raw">Export raw CSV</button><button class="secondary-btn" id="import-recipe">↥ Apply recipe</button><button class="secondary-btn" id="export-recipe">↓ Save recipe</button><button class="primary-btn" id="export-btn">↓ Export CSV</button></div></div><section class="surface history-surface">${state.operations.length?state.operations.map((op,i)=>`<div class="history-step"><div class="step-number">${i+1}</div><div><strong>${h(operationName(op))}</strong><p>${state.audit[i].affected} record${state.audit[i].affected === 1 ? "" : "s"} affected · ${state.audit[i].from} → ${state.audit[i].to} rows</p></div><span class="pill success-pill">✓ Applied</span></div>`).join(''):`<div class="history-empty"><div>↶</div><h2>No changes yet</h2><p>Use the cleaning tools to start transforming your data. Your steps will appear here.</p></div>`}</section><div class="recipe-note">♢ Recipes contain operation settings, not your dataset. Export a recipe to save and repeat your workflow.</div>${historyTools}`}
+function navigation() {
+  const links = [
+    ['overview', 'Overview'],
+    ['cleaning', 'Cleaning tools', true],
+    ['forensics', 'Data forensics'],
+    ['validation', 'Validation', true],
+    ['table', 'Data explorer'],
+    ['columns', 'Column insights'],
+    ['history', 'History'],
+    ['pipelines', 'Pipelines', true],
+    ['reports', 'Quality reports', true],
+  ]
+  return `<nav aria-label="Workspace" class="sidebar" id="workspace-nav" tabindex="-1">
+    <div class="sidebar-label">WORKSPACE</div>
+    ${links.map(([id, label, shortcut]) => `
+      <button class="side-link ${state.tab === id ? 'active' : ''}" data-${shortcut ? 'jump' : 'tab'}="${id}">
+        <span>${label}${id === 'history' ? ' <small>' + state.operations.length + '</small>' : ''}</span>
+      </button>`).join('')}
+    <button id="open-comparison" class="side-link">Compare datasets</button>
+    <div class="sidebar-bottom">
+      <div class="privacy-card"><strong>Local session</strong><p>Download your work before closing this tab.</p></div>
+      <button class="side-new" id="start-over">+ Start new dataset</button>
+    </div>
+  </nav>`
+}
+function workspace(){return `<div class="workspace-shell">${navigation()}<main class="workspace-main">${!view&&state.tab!=='history'?'<p role="status">Preparing view…</p>':state.tab==='overview'?overview():state.tab==='forensics'?report(state.data,state.rules,view):state.tab==='table'?tableView():state.tab==='columns'?columnView():historyView()}<footer class="workspace-foot"><span>DataPrep Studio · Local processing</span><span>${count(state.data.rowCount)} rows · ${state.data.columns.length} columns</span></footer></main>${operationForm()}</div><div role="region" aria-label="Workspace shortcuts" class="floating-actions"><a class="back-nav" href="#workspace-nav">Menu ↑</a><button id="undo-btn" title="Undo" ${!state.past.length?'disabled':''}>↶ Undo</button><button id="redo-btn" title="Redo" ${!state.future.length?'disabled':''}>↷ Redo</button></div>`}
+let destination
+function jump(selector) {
+  const target = $(selector)
+  if (!target) return
+  target.tabIndex = -1
+  target.focus({preventScroll:true})
+  if (selector === '.workspace-main h1' && innerWidth > 720) window.scrollTo(0,0)
+  else target.scrollIntoView({block:'start'})
+}
+function draw(restoreSearch = false) {
   els.app.innerHTML = state.data ? workspace() : landing()
   bind()
+  $('#sample-nav').hidden = !!state.data
+  $('[href="#how-it-works"]').hidden = !!state.data
+  if (state.data) {
+    $('.side-link.active').setAttribute('aria-current','page')
+    if (view || state.tab === 'history') {
+      if (destination) jump(destination)
+      else if (!restoreSearch && document.activeElement === document.body) jump('.workspace-main h1')
+      destination = null
+    }
+  } else {
+    destination = null
+    window.scrollTo(0, 0)
+  }
 }
 function render(searching = false) {
   clearTimeout(searchTimer)
@@ -243,7 +296,7 @@ function render(searching = false) {
         searching && input === document.activeElement
           ? input.selectionStart
           : null
-      draw()
+      draw(cursor !== null)
       if (cursor !== null) {
         const next = $('#table-search')
         next.focus()
@@ -262,12 +315,43 @@ function bind(){
    clearTimeout(searchTimer)
    openComparison(state.data?state.rules:[],download,h)
  }
- if(!state.data){const dz=$('#drop-zone');dz.addEventListener('click',()=>els.file.click());dz.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();els.file.click()}});dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('dragging')});dz.addEventListener('dragleave',()=>dz.classList.remove('dragging'));dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('dragging');handleFile(e.dataTransfer.files[0])});$('#sample-btn').addEventListener('click',()=>sample());return}
- document.querySelectorAll('[data-tab]').forEach(x=>x.addEventListener('click',()=>{state.tab=x.dataset.tab;render()}));
+ if (!state.data) {
+   const zone = $('#drop-zone')
+   zone.onclick = () => els.file.click()
+   zone.ondragover = event => {
+     event.preventDefault()
+     zone.classList.add('dragging')
+   }
+   zone.ondragleave = () => zone.classList.remove('dragging')
+   zone.ondrop = event => {
+     event.preventDefault()
+     zone.classList.remove('dragging')
+     if (event.dataTransfer.files.length !== 1)
+       return notify('Drop one file at a time.', true)
+     handleFile(event.dataTransfer.files[0])
+   }
+   $('#sample-btn').onclick = sample
+   return
+ }
+ document.querySelectorAll('[data-tab]').forEach(x=>x.addEventListener('click',()=>{destination='.workspace-main h1';state.tab=x.dataset.tab;render()}));
+ document.querySelectorAll('[data-jump]').forEach(button => {
+   button.onclick = () => {
+     const section = button.dataset.jump
+     if (section === 'cleaning') {
+       if (!$('.op-panel').inert) jump('#cleaning')
+       else destination = '#cleaning'
+       return
+     }
+     destination = '#' + section
+     state.tab = section === 'validation' ? 'forensics' : 'history'
+     render()
+   }
+ })
  bindRules(state,render,notify)
  if(state.tab!=='history'&&!view) $('.op-panel').inert=true
  const on=(id,fn)=>{const el=$('#'+id);if(el)el.addEventListener('click',fn)};
  bindPortable(state,{on,readText,download,render,notify,review:(recipe,message)=>reviewRecipe(state,recipe,commitRecipe,notify,message)})
+ on('preview-duplicates',()=>mutate({type:'removeDuplicates'}))
  on('export-btn',()=>exportClean())
  on('export-raw',()=>{
    if(confirm('Raw CSV may run formulas in spreadsheet apps. Download unprotected values?')) exportClean(false)
@@ -293,6 +377,7 @@ els.file.addEventListener('change',e=>{handleFile(e.target.files[0]);e.target.va
 $('#brand').addEventListener('click',()=>{if(state.data&&!confirm('Leave your current dataset? Unsaved changes will be lost.'))return;state.data=null;render()});
 $('#nav-open').addEventListener('click',()=>els.file.click());
 $('#sample-nav').addEventListener('click',()=>sample());
+$('#help').onclick=()=>$('#privacy-dialog').showModal()
 $('#privacy-link').addEventListener('click',()=>{$('#privacy-dialog').showModal()});
 $('#privacy-close').addEventListener('click',()=>$('#privacy-dialog').close());
 render();

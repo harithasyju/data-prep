@@ -9,10 +9,10 @@ import {
 } from './csv.js'
 
 export const historyTools = `<section class="review"><section class="checks">
-<h2>Reusable pipelines</h2>
+<h2 id="pipelines">Reusable pipelines</h2>
 <p>Save the original headers and approved steps. Imported pipelines check the current headers before preview. JSON can contain sensitive settings.</p>
 <div class="portable"><button class="secondary-btn" id="save-pipeline">Save pipeline</button><button class="secondary-btn" id="load-pipeline">Import pipeline</button></div><p id="pipeline-status" role="alert"></p>
-<h2>Quality report</h2><p>Compare the original and current data under the same rules. The report omits raw values and filenames. Review counts and hashes before sharing.</p>
+<h2 id="reports">Quality report</h2><p>Before is the file you opened. After includes only approved changes. Compare the original and current data under the same rules. The report omits raw values and filenames. Review counts and hashes before sharing.</p>
 <button class="primary-btn" id="save-report">Download quality report</button>
 </section></section>`
 
@@ -63,7 +63,7 @@ async function reviewContract(state, doc, render, notify) {
   dialog.className = 'review'
   dialog.setAttribute('aria-label', 'Review contract')
   dialog.innerHTML = `<header><h2>Replace current rules?</h2>Review the incoming contract against this dataset. Data stays unchanged.</header>
- <section class="review-scroll"><pre></pre></section>
+ <section class="review-scroll" tabindex="0" aria-label="Contract details"><pre></pre></section>
  <footer><button class="secondary-btn" autofocus>Cancel</button><button class="primary-btn" id="apply-contract">Apply contract</button></footer>`
   dialog.querySelector('pre').textContent =
     checks
@@ -90,6 +90,7 @@ async function reviewContract(state, doc, render, notify) {
     if (state.data !== source || state.rules !== previous)
       return notify('Data or rules changed. Import again.', true)
     state.rules = rules
+    notify('Contract applied. Rules updated, dataset unchanged.')
     render()
   }
   document.body.append(dialog)
@@ -149,6 +150,7 @@ export function bindPortable(
       )
         throw new Error('Dataset changed. Download again.')
       download('dataprep-quality.txt', text, 'text/plain;charset=utf-8')
+      notify('Quality report download started. Data unchanged.')
     } catch (error) {
       notify(error.message, true)
     }

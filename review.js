@@ -50,8 +50,9 @@ export function report(data, rules, analysis) {
  ${stat('Rules with failures', checks.filter((c) => c.count).length, checks.filter((c) => c.active).length + ' active rules')}
  </section>
  <section class="checks">
- <h2>Validation rules</h2>
+ <h2 id="validation">Validation rules</h2>
  <p>Rules follow exact header names for this dataset. Missing markers are skipped except by Required. Unique counts exact repeats after the first. Rules flag values without blocking edits.</p>
+ ${!rules.length ? '<p>No rules yet. Choose a column and a check, then add your first rule.</p>' : ''}
  <form id="add-rule"><select aria-label="Rule column" id="rule-column">${data.columns.map((c, i) => `<option value="${i}">${h(c)}</option>`).join('')}</select>
  <select aria-label="Check" id="rule-kind">${Object.entries(ruleNames)
    .map(([key, label]) => `<option value="${key}">${label}</option>`)
@@ -62,7 +63,7 @@ export function report(data, rules, analysis) {
  ${checks.map((c, i) => `<div class="check"><b>#${i + 1} ${h(c.column)} · ${c.title} ${h(parameters(rules[i]))}</b><span>${failureCount(c)}</span><button class="secondary-btn" data-remove-rule="${i}">Remove</button></div>`).join('')}
  ${contractTools}</section>
  <h2>Findings (${findings.length})</h2>
- <p>Counts can overlap. Mixed formats include all date-like entries and mixed types include all populated entries in that column. Examples show up to three records per finding.</p>
+ <p>These patterns may be intentional. Check examples before making changes. Counts can overlap. Mixed formats include all date-like entries and mixed types include all populated entries in that column. Examples show up to three records per finding.</p>
  ${
    findings
      .map(
@@ -107,6 +108,7 @@ export function bindRules(state, render, notify) {
         )
       )
         return notify('This rule is already active.')
+      notify("Rule added. Data unchanged.")
       state.rules = next
       render()
     } catch (error) {
@@ -121,6 +123,7 @@ export function bindRules(state, render, notify) {
   document.querySelectorAll('[data-remove-rule]').forEach(
     (button) =>
       (button.onclick = () => {
+        notify("Rule removed. Data unchanged.")
         state.rules = state.rules.filter(
           (_, i) => i !== Number(button.dataset.removeRule),
         )
@@ -132,7 +135,7 @@ export function bindRules(state, render, notify) {
 function changeCard(change, index) {
   const { op, affected, examples, risk, from, to } = change
   return `<article><h3>${index + 1}. ${h(operationName(op))}</h3>
- <b>${affected} records affected · ${from} → ${to} rows</b>
+ <b>${affected} record${affected === 1 ? "" : "s"} affected · ${from} → ${to} rows</b>
  <p class="risk">${risk}</p>
  ${
    examples.length
@@ -155,7 +158,8 @@ export async function reviewRecipe(state, input, commit, notify, schemaMessage =
   dialog.setAttribute('aria-labelledby', 'review-title')
   dialog.innerHTML = `<header><div class="eyebrow smaller">PREVIEW ONLY</div><h2 id="review-title">Review changes</h2>
  <b>${source.rowCount} → ${result.data.rowCount} rows · ${source.columns.length} → ${result.data.columns.length} columns</b></header>
- <section class="review-scroll">
+ <section class="review-scroll" tabindex="0" aria-label="Proposed changes">
+ <p>Your working copy stays unchanged until you approve. Before → after shows the effect of these steps.</p>
  ${schemaMessage ? `<p><b>Pipeline v1 · ${h(schemaMessage)}</b></p>` : ''}<h3>Validation before → after</h3>
  <p>Missing cells ${before.missing} → ${after.missing} · Duplicate rows ${before.duplicates} → ${after.duplicates}</p>
  ${before.checks.map((c, i) => `<p>${h(c.column)} · ${c.title}<br>${failureCount(c)} → ${failureCount(after.checks[i])}</p>`).join('') || '<p>No rules configured. Add column checks in Data forensics.</p>'}
@@ -164,10 +168,13 @@ export async function reviewRecipe(state, input, commit, notify, schemaMessage =
  ${changes.length > 30 ? '<p>Only the last 30 steps can be undone.</p>' : ''}
  </section>
  <footer><button class="secondary-btn" autofocus id="cancel-repair">Cancel</button><button class="primary-btn" id="approve-repair">Approve and apply</button></footer>`
-  dialog.onclose = () => dialog.remove()
+  dialog.onclose = () => {
+    if (dialog.returnValue !== 'apply') notify('Preview cancelled. No changes applied.')
+    dialog.remove()
+  }
   dialog.querySelector('#cancel-repair').onclick = () => dialog.close()
   dialog.querySelector('#approve-repair').onclick = () => {
-    dialog.close()
+    dialog.close("apply")
     if (state.data !== source || state.rules !== rules)
       return notify('Data or rules changed. Preview again.', true)
     try {

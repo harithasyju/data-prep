@@ -58,6 +58,7 @@ def smoke(page, origin):
     assert b"0, SECRET ,'=2+2" in download('#export-btn')
     page.click('#redo-btn')
     assert download('#export-btn') == cleaned
+    page.once("dialog", lambda dialog: dialog.accept())
     page.set_input_files('#file-input', dict(name='SECRET.csv', mimeType='text/csv',
                                              buffer=b'id\n'+b'1\n'*1000000))
     expect(page.locator('#notice')).to_contain_text('100,000')

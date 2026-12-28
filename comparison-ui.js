@@ -13,7 +13,7 @@ const labels = {
   ambiguous: 'Ambiguous match',
 }
 const markup = `<header><button class="secondary-btn" id="exit-diff">Close</button><button class="secondary-btn" hidden id="cancel-diff">Cancel task</button><div class="eyebrow smaller">DATAPREP STUDIO</div><h2 id="diff-title">Compare datasets</h2></header>
-<div class="review-scroll">
+<div class="review-scroll" role="region" aria-label="Comparison workspace" tabindex="0">
 <p>Files stay in this browser. Each UTF-8 CSV, TSV or TXT can contain up to 15 MiB, 100,000 records and 150 columns. Close to discard this comparison.</p>
 <form id="sources">
 <label>Previous dataset<input type="file" required accept=".csv,.tsv,.txt" id="previous-file"></label>
@@ -233,7 +233,7 @@ export function openComparison(rules, download, h) {
       '',
     )}</select><input type="search" id="diff-search" aria-label="Search both datasets" placeholder="Search either version"></div>
   <div class="portable"><button class="secondary-btn" id="back-page">Previous</button><span id="matches" role="status"></span><button class="secondary-btn" id="forward-page">Next</button></div>
-  <div id="records"></div>`
+  <p>Compare previous and current values by field. A dash (—) means absent. Empty quotes ("") mean an empty cell.</p><div id="records"></div>`
     output.querySelector('h2').focus()
     const filter = () =>
       worker.postMessage({
@@ -286,9 +286,9 @@ export function openComparison(rules, download, h) {
         const fields = columns.map((p) => {
           const old = e.previous?.[p.left],
             now = e.current?.[p.right]
-          return `<div class="compare-line ${old !== now ? 'changed' : ''}"><b>${h(p.previous ?? p.current)}${p.previous && p.current && p.previous !== p.current ? ' → ' + h(p.current) : ''}</b><code>${value(old)}</code><code>${value(now)}</code></div>`
+          return `<div class="compare-line ${old !== now ? 'changed' : ''}"><b>${old !== now ? "Changed · " : ""}${h(p.previous ?? p.current)}${p.previous && p.current && p.previous !== p.current ? ' → ' + h(p.current) : ''}</b><code>${value(old)}</code><code>${value(now)}</code></div>`
         })
-        return `<article><h3>${labels[e.status]}${e.moved ? ' · rank changed' : ''} · ${e.fields} edited fields</h3><div class="compare-line"><b>Field</b><b>Previous ${e.left >= 0 ? '#' + (e.left + 1) : ''}</b><b>Current ${e.right >= 0 ? '#' + (e.right + 1) : ''}</b></div>${fields.join('')}</article>`
+        return `<article><h3>${labels[e.status]}${e.moved ? ' · rank changed' : ''} · ${e.fields} edited field${e.fields === 1 ? "" : "s"}</h3><div class="compare-line"><b>Field</b><b>Previous ${e.left >= 0 ? '#' + (e.left + 1) : ''}</b><b>Current ${e.right >= 0 ? '#' + (e.right + 1) : ''}</b></div>${fields.join('')}</article>`
       })
       .join('')
   }
