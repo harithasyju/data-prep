@@ -6,6 +6,8 @@ A **free, private, zero-backend CSV cleaning workspace**. Parse CSV/TSV, underst
 
 ## What works
 
+- [Data forensics and repair previews](FORENSICS.md) with configurable column rules, local examples and approval before applying edits.
+
 - Drag-and-drop / file picker; .csv, .tsv and .txt files, max **15 MB** and **100,000 rows** (client-side guardrails; actual device performance varies)
 - UTF-8 CSV quoted fields, escaped quotes, multiline cells, BOM, delimiter detection, duplicate headers, malformed-file rejection
 - Dashboard: row/column counts, missing cells, duplicate rows, column completeness and type inference
