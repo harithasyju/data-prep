@@ -8,3 +8,4 @@ export const exampleCSV = `customer_id,name,email,city,order_total\n1001,  Maya 
 export * from './engine/forensics.js';
 export * from './engine/portable.js';
 export * from './engine/evidence.js';
+export * from './engine/comparison.js';
