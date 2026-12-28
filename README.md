@@ -5,6 +5,7 @@ A **free, private, zero-backend CSV cleaning workspace**. Parse CSV/TSV, underst
 ![Status](https://img.shields.io/badge/status-v1%20MVP-5267e5)
 
 ## What works
+- [Reusable pipelines, portable data contracts and downloadable quality reports](REPRODUCIBILITY.md)
 
 - [Data forensics and repair previews](FORENSICS.md) with configurable column rules, local examples and approval before applying edits.
 
