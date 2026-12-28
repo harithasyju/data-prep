@@ -30,9 +30,22 @@ def smoke(page, origin):
     page.click('[data-tab="columns"]')
     expect(page.locator(".column-card-grid")).to_contain_text("email")
     page.click('[data-op="dedupe"]')
+    expect(page.locator("#repair-preview")).to_contain_text("10 → 9 rows")
+    page.click("#cancel-repair")
+    expect(page.locator("#undo-btn")).to_be_disabled()
+    page.click('[data-op="dedupe"]')
+    page.click("#approve-repair")
     page.click('[data-tab="history"]')
     expect(page.locator(".history-step")).to_have_count(1)
     page.click("#undo-btn")
+    page.set_viewport_size({"width": 390, "height": 844})
+    page.click('[data-op="dropcol"]')
+    expect(page.locator("#repair-preview")).to_contain_text("Removed")
+    assert page.locator("#repair-preview").evaluate("d => d.scrollWidth <= d.clientWidth")
+    expect(page.locator("#approve-repair")).to_be_in_viewport()
+    page.click("#cancel-repair")
+    expect(page.locator("#redo-btn")).to_be_enabled()
+    page.set_viewport_size({"width": 1280, "height": 800})
     page.click("#redo-btn")
     expect(page.locator(".history-step")).to_have_count(1)
     page.set_input_files("#file-input", {
@@ -40,6 +53,11 @@ def smoke(page, origin):
         "buffer": b'name,n\n Ada ,=1+1\n Ada ,=1+1\n'
     })
     expect(page.locator("#notice")).to_contain_text("2 rows loaded")
+    page.click('[data-tab="forensics"]')
+    expect(page.locator(".review")).to_contain_text("Hidden whitespace")
+    page.select_option("#rule-kind", "unique")
+    page.click("#add-rule button")
+    expect(page.locator(".check")).to_contain_text("1 failed / 2 checked")
     page.click('[data-tab="history"]')
 
     def recipe(last):
@@ -59,6 +77,12 @@ def smoke(page, origin):
     expect(page.locator(".history-step")).to_have_count(0)
     assert download() == "name,n\r\n Ada ,'=1+1\r\n Ada ,'=1+1\r\n"
     recipe({"type": "removeDuplicates"})
+    expect(page.locator("#repair-preview")).to_contain_text("1 failed / 2 checked → 0 failed / 1 checked")
+    expect(page.locator("#repair-preview")).to_contain_text('" Ada "')
+    page.keyboard.press("Escape")
+    expect(page.locator(".history-step")).to_have_count(0)
+    recipe({"type": "removeDuplicates"})
+    page.click("#approve-repair")
     expect(page.locator(".history-step")).to_have_count(2)
     assert download() == "name,n\r\nAda,'=1+1\r\n"
     page.click("#undo-btn")
@@ -70,6 +94,8 @@ def smoke(page, origin):
         page.click("#export-raw")
     assert raw.value.path().read_bytes().endswith(b"Ada,=1+1\r\n")
     assert events.count({"event": "clean_trim_whitespace"}) == 1, events
+    assert {"event": "clean_drop_column"} not in events
+    assert events.count({"event": "clean_remove_duplicates"}) == 2
     assert all(list(payload) == ["event"] for payload in events)
     assert not errors, errors
 
