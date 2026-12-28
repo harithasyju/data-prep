@@ -55,3 +55,9 @@ dialog.comparison{width:min(96vw,1040px);height:92dvh;max-height:94dvh}
 .comparison .worse,#comparison-status{color:#a13d23}
 .comparison button:disabled{opacity:.5;cursor:default}
 @media(max-width:580px){.comparison .review-scroll,.comparison article,.comparison details{padding:10px}.comparison .compare-line,.comparison .quality-grid{font-size:12px;gap:4px}}
+
+.job-progress{position:fixed;inset:0;margin:auto;padding:24px;width:min(92vw,390px);border:1px solid #e2e6ef;border-radius:16px;color:#222d45;box-shadow:0 18px 60px #1d2b4626;z-index:50}
+.job-progress::backdrop{background:#111b3844}
+.job-progress progress{display:block;width:100%;accent-color:#584bdb;margin:14px 0}
+.job-progress p{margin:0;font-weight:600}
+.comparison #cancel-diff[hidden]{display:none}

@@ -12,7 +12,7 @@ const labels = {
   duplicate: 'Duplicate key',
   ambiguous: 'Ambiguous match',
 }
-const markup = `<header><button class="secondary-btn" id="exit-diff">Close</button><div class="eyebrow smaller">DATAPREP STUDIO</div><h2 id="diff-title">Compare datasets</h2></header>
+const markup = `<header><button class="secondary-btn" id="exit-diff">Close</button><button class="secondary-btn" hidden id="cancel-diff">Cancel task</button><div class="eyebrow smaller">DATAPREP STUDIO</div><h2 id="diff-title">Compare datasets</h2></header>
 <div class="review-scroll">
 <p>Files stay in this browser. Each UTF-8 CSV, TSV or TXT can contain up to 15 MiB, 100,000 records and 150 columns. Close to discard this comparison.</p>
 <form id="sources">
@@ -34,7 +34,19 @@ export function openComparison(rules, download, h) {
   const sources = $('#sources')
   const list = (values) => values.map(h).join(', ') || 'None'
   let worker, summary, timer, source
+  const cancel = $('#cancel-diff')
+  function busy(label) {
+    cancel.hidden = !label
+    status.textContent = label
+  }
+  cancel.onclick = () => {
+    reset()
+    status.textContent =
+      'Cancelled. Inspect headers again to retry with the same files.'
+  }
   function reset() {
+    cancel.hidden = true
+    source = summary = null
     clearTimeout(timer)
     worker?.terminate()
     worker = null
@@ -42,19 +54,31 @@ export function openComparison(rules, download, h) {
     output.replaceChildren()
     status.textContent = ''
   }
+  dialog.oncancel = reset
   dialog.onclose = () => {
     reset()
     dialog.remove()
   }
-  $('#exit-diff').onclick = () => dialog.close()
+  $('#exit-diff').onclick = () => {
+    reset()
+    dialog.close()
+  }
   sources.onchange = reset
   sources.onsubmit = (e) => {
     e.preventDefault()
     reset()
-    status.textContent = 'Reading files locally…'
-    const active = new Worker('./compare-worker.js', { type: 'module' })
+    busy('Reading files locally…')
+    let active
+    try {
+      active = new Worker('./compare-worker.js', { type: 'module' })
+    } catch {
+      busy(
+        'This browser could not start the comparison worker. Try a browser with module worker support.',
+      )
+      return
+    }
     worker = active
-    active.onerror = () => {
+    active.onmessageerror = active.onerror = () => {
       if (worker === active) {
         reset()
         status.textContent =
@@ -63,6 +87,11 @@ export function openComparison(rules, download, h) {
     }
     active.onmessage = ({ data: m }) => {
       if (active !== worker) return
+      if (m.type === 'progress') {
+        busy(m.label)
+        return
+      }
+      if (m.type !== 'page') cancel.hidden = true
       if (m.type === 'schema') {
         source = m
         setup()
@@ -163,7 +192,7 @@ export function openComparison(rules, download, h) {
       clearTimeout(timer)
       output.replaceChildren()
       $('#settings').disabled = true
-      status.textContent = 'Comparing locally…'
+      busy('Comparing locally…')
       worker.postMessage({
         type: 'compare',
         keys: Array.from(
@@ -224,6 +253,7 @@ export function openComparison(rules, download, h) {
             clearTimeout(timer)
             filter()
           }
+          busy('Preparing download…')
           worker.postMessage({ type: 'export', format: btn.dataset.format })
         }),
     )

@@ -19,6 +19,10 @@ async function dataset(file, label) {
   try {
     if (!/\.(csv|tsv|txt)$/i.test(file.name))
       throw new Error('Choose CSV, TSV or TXT.')
+    postMessage({
+      type: 'progress',
+      label: 'Parsing ' + label.toLowerCase() + ' file…',
+    })
     return parseCSV(await read(file))
   } catch (error) {
     throw new Error(label + ': ' + error.message)
@@ -57,6 +61,12 @@ self.onmessage = async ({ data: m }) => {
         break
       }
       case 'compare':
+        result = filtered = null
+        postMessage({
+          type: 'progress',
+          label:
+            'Matching records, checking quality and computing fingerprints…',
+        })
         result = await compareData(a, b, m.keys, m.renames, rules)
         filtered = result.entries
         postMessage({ type: 'summary', summary: result.summary })
@@ -76,7 +86,11 @@ self.onmessage = async ({ data: m }) => {
             : m.format === 'json'
               ? JSON.stringify(result.summary, null, 2)
               : changeReport(result.summary)
-        postMessage({ type: 'download', format: m.format, text })
+        postMessage({
+          type: 'download',
+          format: m.format,
+          text: new Blob([text]),
+        })
       }
     }
   } catch (error) {

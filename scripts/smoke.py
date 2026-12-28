@@ -4,6 +4,7 @@ import json
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
+from smoke_browser import launch
 from playwright.sync_api import sync_playwright, expect
 
 
@@ -168,8 +169,8 @@ def smoke(page, origin):
 with ThreadingHTTPServer(("127.0.0.1", 0), partial(
         SimpleHTTPRequestHandler, directory="dist")) as server, sync_playwright() as pw:
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    browser = pw.chromium.launch(executable_path="/usr/bin/chromium")
+    browser = launch(pw)
     smoke(browser.new_page(), f"http://127.0.0.1:{server.server_port}")
     browser.close()
     server.shutdown()
-    print("Chromium smoke passed")
+    print("smoke passed")

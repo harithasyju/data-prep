@@ -1,10 +1,11 @@
+import {processLocal} from './jobs.js'
 import {
   contract,
   readContract,
   pipeline,
   pipelineRecipe,
-  qualityReport,
-  validateRules,
+
+
 } from './csv.js'
 
 export const historyTools = `<section class="review"><section class="checks">
@@ -41,7 +42,7 @@ function importFile(state, readText, apply, notify) {
       const doc = JSON.parse(await readText(file))
       if (target !== state.data || rules !== state.rules)
         throw new Error('Data or rules changed. Import again.')
-      apply(doc)
+      await apply(doc)
     } catch (error) {
       notify(
         error instanceof SyntaxError ? 'Invalid JSON file.' : error.message,
@@ -52,11 +53,12 @@ function importFile(state, readText, apply, notify) {
   input.click()
 }
 
-function reviewContract(state, doc, render, notify) {
+async function reviewContract(state, doc, render, notify) {
   const { rules } = readContract(doc)
-  const checks = validateRules(state.data, rules)
   const source = state.data,
     previous = state.rules
+  const checks=await processLocal(state,'validate',{rules})
+  if(state.data!==source||state.rules!==previous)throw new Error('Data or rules changed. Import again.')
   const dialog = document.createElement('dialog')
   dialog.className = 'review'
   dialog.setAttribute('aria-label', 'Review contract')
@@ -127,7 +129,7 @@ export function bindPortable(
       (doc) => {
         document.querySelector('#pipeline-status').textContent = ''
         const { recipe, message } = pipelineRecipe(doc, state.data.columns)
-        review(recipe, message)
+        return review(recipe, message)
       },
       (message, error) => {
         const status = document.querySelector('#pipeline-status')
@@ -137,9 +139,9 @@ export function bindPortable(
     ),
   )
   on('save-report', async () => {
-    const { original, data, rules, operations, audit } = state
+    const { data, rules, operations, audit } = state
     try {
-      const text = await qualityReport(original, data, rules, operations, audit)
+      const text = await processLocal(state,'report',{rules,audit})
       if (
         data !== state.data ||
         rules !== state.rules ||
