@@ -27,12 +27,12 @@ python3 -m http.server 5173
 Or use any static HTTP server. Node.js 22+ is required only for tests/build:
 
 ```bash
-npm test
 npm run build
+npm test
 # ./dist is the publishable static website
 ```
 
-The maintained source for the CSV engine is `src/csv.ts` (TypeScript). To regenerate `csv.js` after editing:
+The TypeScript entry point is `src/csv.ts`. Edit modules under `src/engine/`, then regenerate and commit both `csv.js` and `engine/*.js` using TypeScript 5.9.3. See [foundation checks and measurements](FOUNDATION.md).
 
 ```bash
 tsc --target ES2022 --module ES2022 --moduleResolution bundler --outDir . src/csv.ts
@@ -48,11 +48,7 @@ No production URL is included: the site only becomes public once deployed from a
 
 ## Measure real user engagement
 
-This code **does not report global visits**. The browser records a **local-only** counter of file loads, transformations, and exports in localStorage for product QA. It cannot prove usage by different people. Do not quote it as audience-wide metrics.
-
-For site-wide, privacy-conscious page statistics, connect the deployed URL to Cloudflare Web Analytics via your account (or another provider of your choice) and follow its data-collection and disclosure rules. For operation-level metrics, add an **explicitly opt-in, aggregate event endpoint** after a privacy/security review; do not send file contents, file names, column names, form values, or row samples. Use Google Search Console to verify organic search impressions and clicks. None of those numbers exist until the app is actually deployed and visited.
-
-Suggested portfolio metrics: verified organic users, engagement events from real people (only with suitable consent), tool completion rate, export success rate, and measured parser performance on disclosed test datasets.
+The browser keeps local usage counters and sends allowlisted event names to the Cloudflare Worker for daily aggregate counts in D1. Cloudflare Web Analytics tracks visits separately. See [product analytics setup](PRODUCT_ANALYTICS_SETUP.md). Counts cannot establish unique users.
 
 ## Limitations / roadmap
 
@@ -61,11 +57,11 @@ Suggested portfolio metrics: verified organic users, engagement events from real
 - All operations are local. The 30 undo snapshots may use significant memory on large files.
 - Recipe JSON is user-supplied; use only trusted recipes. The importer allowlists operations, but this is not a comprehensive untrusted-input schema validator.
 - No cloud account, persistent datasets, XLSX import, charting, or AI predictions in v1.
-- A browser smoke test, accessibility audit, and cross-browser checks should be performed before advertising this as fully production-validated.
+- An accessibility audit and broader cross-browser checks should be performed before advertising this as fully production-validated.
 
 ## Security & privacy
 
-File contents are processed in memory in the browser and never submitted to a server. Do not include sensitive information in screenshots when reporting bugs. Exported CSV may be interpreted as formulas by spreadsheet software if cells start with `=`, `+`, `-`, or `@`; open untrusted exports cautiously. Security hardening against CSV formula injection is an important follow-up before enterprise usage.
+File contents are processed in memory in the browser and never submitted to a server. Do not include sensitive information in screenshots when reporting bugs. Export CSV prefixes formula-like cells and headers with an apostrophe. For exact values, choose **History → Export raw CSV** only for trusted data. Spreadsheet interpretation varies. Import untrusted CSV as text and avoid enabling formulas.
 
 ## License
 
