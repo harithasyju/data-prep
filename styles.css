@@ -33,3 +33,25 @@ dialog.review::backdrop{background:#111b3866}
 .review input{max-width:100%;min-width:0;padding:9px;border:1px solid #ccd3e1;border-radius:8px}
 .review #range-fields input{width:120px}
 .review pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+
+/* Local dataset comparison */
+.compare-landing.secondary-btn{display:flex;margin:18px auto}
+dialog.comparison{width:min(96vw,1040px);height:92dvh;max-height:94dvh}
+.comparison header button{float:right}
+.comparison form,.comparison details{background:white;padding:16px;border:1px solid #e1e5f1;border-radius:12px;margin-bottom:14px}
+.comparison form label{flex:1 1 205px;min-width:0}
+.comparison input[type=file]{display:block;width:100%;margin-top:6px}
+.comparison fieldset{border:0;padding:0;min-width:0}
+.comparison fieldset>label{display:block;margin:6px 0}
+.comparison #keys{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.comparison #keys label{display:flex;align-items:center;gap:6px;border-radius:8px;padding:7px 12px;background:#f1efff;color:#473ca7}
+.comparison #keys input{accent-color:#5443cf}
+.comparison summary{cursor:pointer;font-weight:700}
+.comparison .measures{grid-template-columns:repeat(auto-fit,minmax(114px,1fr))}
+.comparison .measures>div{padding:12px}
+.comparison .compare-line,.quality-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:7px 5px}
+.comparison .quality-grid{grid-template-columns:2fr 1fr 1fr .8fr;font-size:13px}
+.comparison .changed,.comparison .changed code{background:#fff4dc;color:#694819}
+.comparison .worse,#comparison-status{color:#a13d23}
+.comparison button:disabled{opacity:.5;cursor:default}
+@media(max-width:580px){.comparison .review-scroll,.comparison article,.comparison details{padding:10px}.comparison .compare-line,.comparison .quality-grid{font-size:12px;gap:4px}}
