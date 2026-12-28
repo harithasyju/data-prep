@@ -1,7 +1,7 @@
 import { isMissing, type Dataset, type Operation } from './model.js'
 import { validateOperation } from './validation.js'
 export function applyOperation(data: Dataset, op: Operation): Dataset {
-  const result = stageOperation(data, op)
+  const result = stageOperation(data, op, false)
   // Standalone callers historically receive independently editable rows.
   if (['removeDuplicates', 'renameColumn', 'dropMissing'].includes(op.type)) {
     result.rows = result.rows.map((row) => row.slice())
@@ -10,7 +10,11 @@ export function applyOperation(data: Dataset, op: Operation): Dataset {
 }
 
 // Recipes treat snapshots as immutable and can share unchanged rows.
-export function stageOperation(data: Dataset, op: Operation): Dataset {
+export function stageOperation(
+  data: Dataset,
+  op: Operation,
+  shareUnchanged = true,
+): Dataset {
   validateOperation(op)
   const cols = [...data.columns]
   const rows = data.rows
@@ -41,6 +45,19 @@ export function stageOperation(data: Dataset, op: Operation): Dataset {
     reserve(length)
     return value.replaceAll(find, () => replacement)
   }
+  // For sparse edits, copy a row only if its selected cell changed.
+  function edit(transform: (value: string) => string) {
+    return {
+      columns: cols,
+      rows: rows.map((row) => {
+        const value = transform(row[idx])
+        if (shareUnchanged && value === row[idx]) return row
+        const updated = row.slice()
+        updated[idx] = value
+        return updated
+      }),
+    }
+  }
   switch (op.type) {
     case 'removeDuplicates': {
       const found = new Set<string>()
@@ -55,29 +72,30 @@ export function stageOperation(data: Dataset, op: Operation): Dataset {
       }
     }
     case 'trimWhitespace':
+      if (!all) return edit((v) => v.trim())
       return {
         columns: cols,
-        rows: rows.map((r) =>
-          r.map((v, i) => (op.column === '*' || i === idx ? v.trim() : v)),
-        ),
+        rows: rows.map((row) => {
+          let result = shareUnchanged ? row : row.slice()
+          for (let i = 0; i < row.length; i++) {
+            const value = row[i].trim()
+            if (value === row[i]) continue
+            if (result === row) result = row.slice()
+            result[i] = value
+          }
+          return result
+        }),
       }
     case 'standardizeCase':
-      return {
-        columns: cols,
-        rows: rows.map((r) =>
-          r.map((v, i) =>
-            i !== idx || isMissing(v)
-              ? v
-              : op.mode === 'upper'
-                ? v.toUpperCase()
-                : op.mode === 'lower'
-                  ? v.toLowerCase()
-                  : v
-                      .toLowerCase()
-                      .replace(/\b\p{L}/gu, (c) => c.toUpperCase()),
-          ),
-        ),
-      }
+      return edit((v) =>
+        isMissing(v)
+          ? v
+          : op.mode === 'upper'
+            ? v.toUpperCase()
+            : op.mode === 'lower'
+              ? v.toLowerCase()
+              : v.toLowerCase().replace(/\b\p{L}/gu, (c) => c.toUpperCase()),
+      )
     case 'dropMissing':
       return {
         columns: cols,
@@ -103,12 +121,7 @@ export function stageOperation(data: Dataset, op: Operation): Dataset {
     }
     case 'findReplace':
       if (!op.find) throw new Error('Enter text to find.')
-      return {
-        columns: cols,
-        rows: rows.map((r) =>
-          r.map((v, i) => (i === idx ? replace(v, op.find, op.replace) : v)),
-        ),
-      }
+      return edit((v) => replace(v, op.find, op.replace))
     case 'fillMissing': {
       let fill = op.value ?? ''
       if (op.strategy !== 'custom') {
@@ -133,14 +146,11 @@ export function stageOperation(data: Dataset, op: Operation): Dataset {
           throw new Error('Numeric replacement is out of range.')
         fill = Number(answer.toFixed(6)).toString()
       }
-      for (const row of rows)
-        reserve(isMissing(row[idx]) ? fill.length : row[idx].length)
-      return {
-        columns: cols,
-        rows: rows.map((r) =>
-          r.map((v, i) => (i === idx && isMissing(v) ? fill : v)),
-        ),
-      }
+      return edit((v) => {
+        const value = isMissing(v) ? fill : v
+        reserve(value.length)
+        return value
+      })
     }
   }
 }

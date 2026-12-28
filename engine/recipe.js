@@ -3,7 +3,7 @@ import { describeChange } from './changes.js';
 import { investigate } from './forensics.js';
 export function previewRecipe(source, input, rules = []) {
     const changes = [];
-    const result = stage(source, input, changes);
+    const result = stageWithHistory(source, input, (d) => d, changes);
     return {
         source,
         result,
@@ -13,10 +13,10 @@ export function previewRecipe(source, input, rules = []) {
     };
 }
 export function applyRecipe(data, input) {
-    return stage(data, input);
+    return stageWithHistory(data, input, (d) => d);
 }
-// Stage bounded undo snapshots locally. No state or event callbacks during replay.
-function stage(data, input, changes) {
+// Browser workers retain metadata only. Direct API callers keep full snapshots.
+export function stageWithHistory(data, input, snapshot, changes, progress) {
     if (!input ||
         typeof input !== 'object' ||
         'kind' in input ||
@@ -32,7 +32,8 @@ function stage(data, input, changes) {
     for (let index = 0; index < operations.length; index++) {
         try {
             if (index >= operations.length - 30)
-                history.push({ data, index });
+                history.push({ data: snapshot(data, index), index });
+            progress?.(index + 1, operations.length);
             const prior = data;
             data = stageOperation(data, operations[index]);
             changes?.push(describeChange(prior, data, operations[index]));

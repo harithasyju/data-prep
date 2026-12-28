@@ -70,3 +70,5 @@ File contents are processed in memory in the browser and never submitted to a se
 ## License
 
 MIT — see LICENSE.
+
+See [Performance and reliability](PERFORMANCE.md) for browser benchmarks, cancellation, recovery and resource limits.

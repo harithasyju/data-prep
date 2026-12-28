@@ -10,7 +10,7 @@ export function previewRecipe(
   rules: Rule[] = [],
 ) {
   const changes: ReturnType<typeof describeChange>[] = []
-  const result = stage(source, input, changes)
+  const result = stageWithHistory(source, input, (d) => d, changes)
   return {
     source,
     result,
@@ -21,14 +21,16 @@ export function previewRecipe(
 }
 
 export function applyRecipe(data: Dataset, input: unknown) {
-  return stage(data, input)
+  return stageWithHistory(data, input, (d) => d)
 }
 
-// Stage bounded undo snapshots locally. No state or event callbacks during replay.
-function stage(
+// Browser workers retain metadata only. Direct API callers keep full snapshots.
+export function stageWithHistory<T>(
   data: Dataset,
   input: unknown,
+  snapshot: (data: Dataset, index: number) => T,
   changes?: ReturnType<typeof describeChange>[],
+  progress?: (step: number, total: number) => void,
 ) {
   if (
     !input ||
@@ -43,10 +45,12 @@ function stage(
   )
     throw new Error('Expected a version 1 recipe with at most 100 steps.')
   const operations: Operation[] = input.operations
-  const history: { data: Dataset; index: number }[] = []
+  const history: { data: T; index: number }[] = []
   for (let index = 0; index < operations.length; index++) {
     try {
-      if (index >= operations.length - 30) history.push({ data, index })
+      if (index >= operations.length - 30)
+        history.push({ data: snapshot(data, index), index })
+      progress?.(index + 1, operations.length)
       const prior = data
       data = stageOperation(data, operations[index])
       changes?.push(describeChange(prior, data, operations[index]))

@@ -42,7 +42,7 @@ function indexRows(data, columns) {
     });
     return { keys, byKey };
 }
-function quality(data, rules) {
+export function measureQuality(data, rules) {
     let missing = 0;
     const distinct = new Set();
     const gaps = data.columns.map(() => 0);
@@ -174,7 +174,7 @@ export async function compareData(a, b, keys, renames = [], rules = []) {
         return {
             columns,
             sha256: await fingerprint({ columns, rows }),
-            ...quality(data, checked.rules),
+            ...measureQuality(data, checked.rules),
         };
     }
     const summary = {

@@ -1,10 +1,11 @@
+import {processLocal} from './jobs.js'
 import { contractTools, parameters } from './portability.js'
 import {
   contract,
   investigate,
   ruleNames,
   operationName,
-  previewRecipe,
+
 } from './csv.js'
 
 const h = (value) =>
@@ -33,12 +34,12 @@ const failureCount = (check) =>
     ? `${check.count} failed / ${check.checked} checked`
     : 'Inactive · header absent'
 
-export function report(data, rules) {
-  const { findings, checks, missing, cells, duplicates } = investigate(
+export function report(data, rules, analysis) {
+  const { findings, checks, missing, cells, duplicates } = analysis??investigate(
     data,
     rules,
   )
-  const rows = data.rows.length
+  const rows = data.rowCount??data.rows.length
   return `<div class="review">
  <div class="eyebrow smaller">DATA FORENSICS</div>
  <h1>Review data quality</h1>
@@ -141,21 +142,19 @@ function changeCard(change, index) {
  }</article>`
 }
 
-export function reviewRecipe(state, input, commit, notify, schemaMessage = '') {
+export async function reviewRecipe(state, input, commit, notify, schemaMessage = '') {
   if (!state.data) throw new Error('Load a dataset first.')
   const rules = state.rules
-  const { source, result, changes, before, after } = previewRecipe(
-    state.data,
-    input,
-    rules,
-  )
+  const source=state.data
+  const {result,changes,before,after}=await processLocal(state,'preview',{rules,recipe:input})
+  if(state.data!==source||state.rules!==rules)throw new Error('Data or rules changed. Preview again.')
   if (!changes.length) return notify('No recipe steps to apply.')
   const dialog = document.createElement('dialog')
   dialog.className = 'review'
   dialog.id = 'repair-preview'
   dialog.setAttribute('aria-labelledby', 'review-title')
   dialog.innerHTML = `<header><div class="eyebrow smaller">PREVIEW ONLY</div><h2 id="review-title">Review changes</h2>
- <b>${source.rows.length} → ${result.data.rows.length} rows · ${source.columns.length} → ${result.data.columns.length} columns</b></header>
+ <b>${source.rowCount} → ${result.data.rowCount} rows · ${source.columns.length} → ${result.data.columns.length} columns</b></header>
  <section class="review-scroll">
  ${schemaMessage ? `<p><b>Pipeline v1 · ${h(schemaMessage)}</b></p>` : ''}<h3>Validation before → after</h3>
  <p>Missing cells ${before.missing} → ${after.missing} · Duplicate rows ${before.duplicates} → ${after.duplicates}</p>
