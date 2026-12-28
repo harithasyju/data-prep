@@ -19,6 +19,7 @@ export function applyRecipe(data, input) {
 function stage(data, input, changes) {
     if (!input ||
         typeof input !== 'object' ||
+        'kind' in input || 'columns' in input ||
         !('version' in input) ||
         input.version !== 1 ||
         !('operations' in input) ||

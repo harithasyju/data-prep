@@ -1,4 +1,5 @@
 """Local-only Chromium smoke test. Requires Python Playwright and chromium."""
+import hashlib
 import json
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -96,6 +97,61 @@ def smoke(page, origin):
     assert events.count({"event": "clean_trim_whitespace"}) == 1, events
     assert {"event": "clean_drop_column"} not in events
     assert events.count({"event": "clean_remove_duplicates"}) == 2
+    assert all(list(payload) == ["event"] for payload in events)
+    def artifact(button):
+        with page.expect_download() as saved:
+            page.click(button)
+        return saved.value.path().read_text()
+
+    def upload(button, doc):
+        with page.expect_file_chooser() as chooser:
+            page.click(button)
+        chooser.value.set_files({"name": "settings.json", "mimeType": "application/json",
+                                 "buffer": json.dumps(doc).encode()})
+
+    plan = json.loads(artifact("#save-pipeline"))
+    assert plan["columns"] == ["name", "n"]
+    report = artifact("#save-report")
+    assert "Ada" not in report and "example.csv" not in report
+    assert hashlib.sha256(b'{"columns":["name","n"],"rows":[["Ada","=1+1"]]}').hexdigest() in report
+    page.click("#undo-btn")
+    assert "Remove duplicates" not in artifact("#save-report")
+    page.click("#redo-btn")
+    assert artifact("#save-report") == report
+    page.click('[data-tab="forensics"]')
+    page.select_option("#rule-kind", "allowed")
+    page.fill("#allowed-list", '["Ada"]')
+    page.click("#add-rule button")
+    rules = json.loads(artifact("#save-contract"))
+    assert len(rules["rules"]) == 2
+    page.set_input_files("#file-input", {"name": "other.csv", "mimeType": "text/csv",
+                                         "buffer": b"name,n\n Ada ,2\n Ada ,2"})
+    expect(page.locator("#notice")).to_contain_text("2 rows loaded")
+    page.click('[data-tab="forensics"]')
+    upload("#load-contract", {**rules, "version": 2})
+    expect(page.locator("#notice")).to_contain_text("contract v1")
+    expect(page.locator(".check")).to_have_count(0)
+    upload("#load-contract", rules)
+    expect(page.locator("#apply-contract")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator(".check")).to_have_count(0)
+    upload("#load-contract", rules)
+    expect(page.locator("#apply-contract")).to_be_visible()
+    page.click("#apply-contract")
+    expect(page.locator(".check")).to_have_count(2)
+    page.click('[data-tab="history"]')
+    upload("#load-pipeline", {**plan, "columns": ["renamed", "n"]})
+    expect(page.locator("#pipeline-status")).to_contain_text("Possible rename")
+    expect(page.locator(".history-step")).to_have_count(0)
+    upload("#load-pipeline", plan)
+    expect(page.locator("#repair-preview")).to_contain_text("All input headers match")
+    page.click("#cancel-repair")
+    expect(page.locator("#undo-btn")).to_be_disabled()
+    assert "No transformations" in artifact("#save-report")
+    upload("#load-pipeline", plan)
+    page.click("#approve-repair")
+    expect(page.locator(".history-step")).to_have_count(2)
+    assert download() == "name,n\r\nAda,2\r\n"
     assert all(list(payload) == ["event"] for payload in events)
     assert not errors, errors
 

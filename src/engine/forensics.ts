@@ -6,8 +6,19 @@ export const ruleNames = {
   email: 'Simple email',
   number: 'Decimal number',
   date: 'ISO date',
+  present: 'Required column',
+  integer: 'Integer',
+  boolean: 'Boolean',
+  allowed: 'Allowed values',
+  range: 'Numeric range',
 }
-export type Rule = { column: string; kind: keyof typeof ruleNames }
+export type Rule = {
+  column: string
+  kind: keyof typeof ruleNames
+  values?: string[]
+  min?: number
+  max?: number
+}
 type Example = { record: number; value: string }
 type Finding = {
   column: string | null
@@ -68,6 +79,11 @@ function dateShape(v: string) {
 const ruleDetails: Record<Rule['kind'], string> = {
   required:
     'Expected a populated value. Blank, NA, N/A, null and undefined are missing markers.',
+  present: 'The contract requires this header, even for an empty dataset.',
+  integer: 'Expected an optional sign followed by digits.',
+  boolean: 'Expected true or false, ignoring case.',
+  allowed: 'Expected an exact match in the allowed set.',
+  range: 'Expected a decimal within the inclusive numeric bounds.',
   number:
     'Expected digits with an optional sign and decimal fraction, without spaces or grouping.',
   date: 'Expected a real calendar date written as YYYY-MM-DD.',
@@ -78,7 +94,7 @@ const ruleDetails: Record<Rule['kind'], string> = {
 }
 
 export function validateRules(data: Dataset, rules: Rule[]) {
-  return rules.map(({ column, kind }) => {
+  return rules.map(({ column, kind, values, min, max }) => {
     if (!Object.hasOwn(ruleNames, kind))
       throw new Error('Unknown validation rule.')
     const index = data.columns.indexOf(column)
@@ -89,6 +105,11 @@ export function validateRules(data: Dataset, rules: Rule[]) {
       'Rule violation',
     )
     const seen = new Set<string>()
+    if (kind === 'present') {
+      if (index < 0) issue.count = 1
+      return { ...issue, checked: 1, active: true }
+    }
+    const allowed = new Set(values)
     let checked = 0
     if (index >= 0)
       data.rows.forEach((row, i) => {
@@ -96,16 +117,42 @@ export function validateRules(data: Dataset, rules: Rule[]) {
         const missing = isMissing(v)
         if (kind !== 'required' && missing) return
         checked++
-        const valid =
-          kind === 'required'
-            ? !missing
-            : kind === 'unique'
-              ? !seen.has(v)
-              : kind === 'email'
-                ? email(v)
-                : kind === 'number'
-                  ? numeric(v)
-                  : iso(v)
+        let valid: boolean
+        switch (kind) {
+          case 'required':
+            valid = !missing
+            break
+          case 'unique':
+            valid = !seen.has(v)
+            break
+          case 'email':
+            valid = email(v)
+            break
+          case 'number':
+            valid = numeric(v)
+            break
+          case 'integer':
+            valid = /^[+-]?\d+$/.test(v)
+            break
+          case 'boolean':
+            valid = /^(true|false)$/i.test(v)
+            break
+          case 'allowed':
+            valid = allowed.has(v)
+            break
+          case 'range': {
+            const n = Number(v)
+            valid =
+              numeric(v) &&
+              Number.isFinite(n) &&
+              n >= (min ?? -Infinity) &&
+              n <= (max ?? Infinity)
+            break
+          }
+          case 'date':
+            valid = iso(v)
+            break
+        }
         if (kind === 'unique') seen.add(v)
         if (!valid) hit(issue, i, v)
       })

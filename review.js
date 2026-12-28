@@ -1,4 +1,11 @@
-import { investigate, ruleNames, operationName, previewRecipe } from './csv.js'
+import { contractTools, parameters } from './portability.js'
+import {
+  contract,
+  investigate,
+  ruleNames,
+  operationName,
+  previewRecipe,
+} from './csv.js'
 
 const h = (value) =>
   String(value).replace(
@@ -48,9 +55,11 @@ export function report(data, rules) {
  <select aria-label="Check" id="rule-kind">${Object.entries(ruleNames)
    .map(([key, label]) => `<option value="${key}">${label}</option>`)
    .join('')}</select>
+ <label id="allowed-field" hidden>Allowed values as a JSON array <input id="allowed-list" placeholder='["open","closed"]'></label>
+ <span id="range-fields" hidden><input type="number" step="any" id="minimum" aria-label="Minimum" placeholder="Minimum"><input type="number" step="any" id="maximum" aria-label="Maximum" placeholder="Maximum"></span>
  <button class="primary-btn">Add rule</button></form>
- ${checks.map((c, i) => `<div class="check"><b>${h(c.column)} · ${c.title}</b><span>${failureCount(c)}</span><button class="secondary-btn" data-remove-rule="${i}">Remove</button></div>`).join('')}
- </section>
+ ${checks.map((c, i) => `<div class="check"><b>#${i + 1} ${h(c.column)} · ${c.title} ${h(parameters(rules[i]))}</b><span>${failureCount(c)}</span><button class="secondary-btn" data-remove-rule="${i}">Remove</button></div>`).join('')}
+ ${contractTools}</section>
  <h2>Findings (${findings.length})</h2>
  <p>Counts can overlap. Mixed formats include all date-like entries and mixed types include all populated entries in that column. Examples show up to three records per finding.</p>
  ${
@@ -67,17 +76,45 @@ export function report(data, rules) {
  }</div>`
 }
 
-export function bindRules(state, render) {
+export function bindRules(state, render, notify) {
   const form = document.querySelector('#add-rule')
   if (!form) return
+  const selector = form.querySelector('#rule-kind')
+  selector.onchange = () => {
+    form.querySelector('#allowed-field').hidden = selector.value !== 'allowed'
+    form.querySelector('#range-fields').hidden = selector.value !== 'range'
+  }
   form.onsubmit = (e) => {
     e.preventDefault()
     const column =
       state.data.columns[document.querySelector('#rule-column').value]
     const kind = document.querySelector('#rule-kind').value
-    if (!state.rules.some((r) => r.column === column && r.kind === kind)) {
-      state.rules = [...state.rules, { column, kind }]
+    try {
+      const rule = { column, kind }
+      if (kind === 'allowed')
+        rule.values = JSON.parse(form.querySelector('#allowed-list').value)
+      if (kind === 'range') {
+        const min = form.querySelector('#minimum'),
+          max = form.querySelector('#maximum')
+        if (min.value) rule.min = min.valueAsNumber
+        if (max.value) rule.max = max.valueAsNumber
+      }
+      const next = contract([...state.rules, rule]).rules
+      if (
+        state.rules.some(
+          (r) => JSON.stringify(r) === JSON.stringify(next.at(-1)),
+        )
+      )
+        return notify('This rule is already active.')
+      state.rules = next
       render()
+    } catch (error) {
+      notify(
+        error instanceof SyntaxError
+          ? 'Enter a JSON array of quoted strings.'
+          : error.message,
+        true,
+      )
     }
   }
   document.querySelectorAll('[data-remove-rule]').forEach(
@@ -104,7 +141,7 @@ function changeCard(change, index) {
  }</article>`
 }
 
-export function reviewRecipe(state, input, commit, notify) {
+export function reviewRecipe(state, input, commit, notify, schemaMessage = '') {
   if (!state.data) throw new Error('Load a dataset first.')
   const rules = state.rules
   const { source, result, changes, before, after } = previewRecipe(
@@ -120,7 +157,7 @@ export function reviewRecipe(state, input, commit, notify) {
   dialog.innerHTML = `<header><div class="eyebrow smaller">PREVIEW ONLY</div><h2 id="review-title">Review changes</h2>
  <b>${source.rows.length} → ${result.data.rows.length} rows · ${source.columns.length} → ${result.data.columns.length} columns</b></header>
  <section class="review-scroll">
- <h3>Validation before → after</h3>
+ ${schemaMessage ? `<p><b>Pipeline v1 · ${h(schemaMessage)}</b></p>` : ''}<h3>Validation before → after</h3>
  <p>Missing cells ${before.missing} → ${after.missing} · Duplicate rows ${before.duplicates} → ${after.duplicates}</p>
  ${before.checks.map((c, i) => `<p>${h(c.column)} · ${c.title}<br>${failureCount(c)} → ${failureCount(after.checks[i])}</p>`).join('') || '<p>No rules configured. Add column checks in Data forensics.</p>'}
  <p>Removing rows can hide violations. Review the first five changes per step below. Record numbers refer to the input of each step. Long values are shortened.</p>
@@ -135,7 +172,7 @@ export function reviewRecipe(state, input, commit, notify) {
     if (state.data !== source || state.rules !== rules)
       return notify('Data or rules changed. Preview again.', true)
     try {
-      commit(result)
+      commit(result, changes)
       notify(
         'Applied ' +
           changes.length +

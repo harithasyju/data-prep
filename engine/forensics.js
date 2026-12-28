@@ -5,6 +5,11 @@ export const ruleNames = {
     email: 'Simple email',
     number: 'Decimal number',
     date: 'ISO date',
+    present: 'Required column',
+    integer: 'Integer',
+    boolean: 'Boolean',
+    allowed: 'Allowed values',
+    range: 'Numeric range',
 };
 function finding(column, title, explanation, severity = 'Review') {
     return { column, title, explanation, severity, count: 0, examples: [] };
@@ -47,18 +52,29 @@ function dateShape(v) {
 }
 const ruleDetails = {
     required: 'Expected a populated value. Blank, NA, N/A, null and undefined are missing markers.',
+    present: 'The contract requires this header, even for an empty dataset.',
+    integer: 'Expected an optional sign followed by digits.',
+    boolean: 'Expected true or false, ignoring case.',
+    allowed: 'Expected an exact match in the allowed set.',
+    range: 'Expected a decimal within the inclusive numeric bounds.',
     number: 'Expected digits with an optional sign and decimal fraction, without spaces or grouping.',
     date: 'Expected a real calendar date written as YYYY-MM-DD.',
     email: 'Expected a simple address with one @ and a dotted domain. This does not check deliverability.',
     unique: 'Another record already has this exact value. Only repeats after the first are counted.',
 };
 export function validateRules(data, rules) {
-    return rules.map(({ column, kind }) => {
+    return rules.map(({ column, kind, values, min, max }) => {
         if (!Object.hasOwn(ruleNames, kind))
             throw new Error('Unknown validation rule.');
         const index = data.columns.indexOf(column);
         const issue = finding(column, ruleNames[kind], ruleDetails[kind], 'Rule violation');
         const seen = new Set();
+        if (kind === 'present') {
+            if (index < 0)
+                issue.count = 1;
+            return { ...issue, checked: 1, active: true };
+        }
+        const allowed = new Set(values);
         let checked = 0;
         if (index >= 0)
             data.rows.forEach((row, i) => {
@@ -67,15 +83,42 @@ export function validateRules(data, rules) {
                 if (kind !== 'required' && missing)
                     return;
                 checked++;
-                const valid = kind === 'required'
-                    ? !missing
-                    : kind === 'unique'
-                        ? !seen.has(v)
-                        : kind === 'email'
-                            ? email(v)
-                            : kind === 'number'
-                                ? numeric(v)
-                                : iso(v);
+                let valid;
+                switch (kind) {
+                    case 'required':
+                        valid = !missing;
+                        break;
+                    case 'unique':
+                        valid = !seen.has(v);
+                        break;
+                    case 'email':
+                        valid = email(v);
+                        break;
+                    case 'number':
+                        valid = numeric(v);
+                        break;
+                    case 'integer':
+                        valid = /^[+-]?\d+$/.test(v);
+                        break;
+                    case 'boolean':
+                        valid = /^(true|false)$/i.test(v);
+                        break;
+                    case 'allowed':
+                        valid = allowed.has(v);
+                        break;
+                    case 'range': {
+                        const n = Number(v);
+                        valid =
+                            numeric(v) &&
+                                Number.isFinite(n) &&
+                                n >= (min ?? -Infinity) &&
+                                n <= (max ?? Infinity);
+                        break;
+                    }
+                    case 'date':
+                        valid = iso(v);
+                        break;
+                }
                 if (kind === 'unique')
                     seen.add(v);
                 if (!valid)
