@@ -95,6 +95,29 @@ def exercise(browser, origin, width):
     page.dispatch_event("#drop-zone", "drop", {"dataTransfer": transfer})
     expect(page.locator("tbody")).to_contain_text("<img src=x>")
     expect(page.locator("tbody img")).to_have_count(0)
+    # A literal star is a valid header but is reserved in version 1 recipes.
+    page.reload()
+    page.set_input_files("#file-input", dict(name="star.csv", mimeType="text/csv",
+                         buffer=b"*,other\nA,\nB,x"))
+    activate('[data-op="dropselected"]')
+    expect(page.locator("#notice")).to_contain_text("Rename the * column")
+    expect(page.locator("#notice")).to_have_attribute("role", "status")
+    expect(page.locator("#repair-preview")).to_have_count(0)
+    expect(page.locator("#undo-btn")).to_be_disabled()
+    activate('[data-op="dropall"]')
+    expect(page.locator("#repair-preview")).to_contain_text("2 → 1 rows")
+    activate("#cancel-repair")
+
+    # Dropping the first column leaves a real, empty record. Download and reopen it.
+    activate('[data-op="dropcol"]')
+    activate("#approve-repair")
+    expect(page.locator("#undo-btn")).to_be_enabled()
+    with page.expect_download() as export:
+        activate("#export-btn")
+    csv = export.value.path().read_bytes()
+    page.reload()
+    page.set_input_files("#file-input", dict(name="again.csv", mimeType="text/csv", buffer=csv))
+    expect(page.locator("tbody tr")).to_have_count(2)
     page.close()
     return failures
 

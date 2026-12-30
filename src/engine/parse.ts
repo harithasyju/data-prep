@@ -16,7 +16,8 @@ export function parseCSV(input: string, separator?: string): Dataset {
   let row: string[] = [],
     cell = '',
     quoted = false,
-    afterQuote = false
+    afterQuote = false,
+    explicitField = false
   function finishCell() {
     if (row.length >= 150)
       throw new Error('This file has too many columns (maximum 150).')
@@ -26,20 +27,23 @@ export function parseCSV(input: string, separator?: string): Dataset {
   }
   function finishRow() {
     finishCell()
-    if (!records.length || row.some(Boolean)) {
+    const width = records[0]?.length
+    if (width !== undefined && row.length > width)
+      throw new Error(
+        'Row ' + (records.length + 1) + ' has more cells than the header.',
+      )
+    // Preserve intentional quoted empty records. Continue ignoring blank lines
+    // and delimiter-only filler within the header width.
+    if (!records.length || explicitField || row.some(Boolean)) {
       if (records.length > 100000)
         throw new Error('Maximum 100,000 rows per file.')
-      if (records.length) {
-        const width = records[0].length
-        if (row.length > width)
-          throw new Error(
-            'Row ' + (records.length + 1) + ' has more cells than the header.',
-          )
+      if (width !== undefined) {
         while (row.length < width) row.push('')
       }
       records.push(row)
     }
     row = []
+    explicitField = false
   }
   for (let i = 0; i < text.length; i++) {
     const c = text[i]
@@ -63,8 +67,10 @@ export function parseCSV(input: string, separator?: string): Dataset {
         throw new Error(
           `Invalid character after a closing quote near character ${i + 1}.`,
         )
-    } else if (c === '"' && cell === '') quoted = true
-    else if (c === '"')
+    } else if (c === '"' && cell === '') {
+      quoted = true
+      explicitField = true
+    } else if (c === '"')
       throw new Error(`Unexpected quote near character ${i + 1}.`)
     else if (c === delimiter) {
       finishCell()

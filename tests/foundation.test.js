@@ -238,3 +238,32 @@ test('standalone transformations return independently editable rows', () => {
     assert.deepEqual(data, original)
   }
 })
+
+test('a row emptied by a repair survives protected and raw CSV round trips', () => {
+  const source = parseCSV('id,v\nx,\ny,2')
+  const result = applyOperation(source, {type:'dropColumn', column:'id'})
+  assert.deepEqual(result.rows, [[''], ['2']])
+  for (const data of [result, { columns: ['a','b'], rows: [['',''], ['x','']] }]) {
+    for (const spreadsheetSafe of [true, false]) {
+      assert.deepEqual(parseCSV(serializeCSV(data, {spreadsheetSafe})), data)
+    }
+  }
+})
+
+test('explicit empty fields count as records and empty extra fields cannot bypass width checks', () => {
+  assert.deepEqual(parseCSV('a\n\n""\n""').rows, [[''], ['']])
+  assert.deepEqual(parseCSV('a,b\n,\n"",\n,""').rows, [['',''],['','']])
+  assert.throws(() => parseCSV('id,v\n1,A\n,,\n2,B'), /more cells/)
+})
+
+test('alternative separators inside headers cannot change exported CSV structure', () => {
+  for (const sep of [';', '|', '\t']) {
+    const name = ['category', 'type', 'group'].join(sep)
+    const value = ['x', 'y', 'z'].join(sep)
+    for (const data of [
+      {columns:[name,'id'],rows:[[value,'1']]},
+      {columns:[name],rows:[[value]]},
+      {columns:[name,'id'],rows:[]},
+    ]) assert.deepEqual(parseCSV(serializeCSV(data)), data)
+  }
+})

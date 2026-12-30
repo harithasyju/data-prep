@@ -1,8 +1,8 @@
 # DataPrep Studio
 
-A **free, private, zero-backend CSV cleaning workspace**. Parse CSV/TSV, understand data quality, apply transformations, undo/redo, export CSV, and reuse cleaning recipes in a polished responsive interface.
+A **browser-local CSV cleaning workspace**. Parse CSV/TSV, understand data quality, apply transformations, undo/redo, export CSV, and reuse cleaning recipes in a polished responsive interface.
 
-![Status](https://img.shields.io/badge/status-v1%20MVP-5267e5)
+[Release audit, reproduction steps and remaining risks](RELEASE_AUDIT.md)
 
 ## What works
 - [Compare two datasets](COMPARISON.md) locally with explicit keys, schema review, quality changes and downloadable reports.
@@ -10,31 +10,26 @@ A **free, private, zero-backend CSV cleaning workspace**. Parse CSV/TSV, underst
 
 - [Data forensics and repair previews](FORENSICS.md) with configurable column rules, local examples and approval before applying edits.
 
-- Drag-and-drop / file picker; .csv, .tsv and .txt files, max **15 MB** and **100,000 rows** (client-side guardrails; actual device performance varies)
+- Drag-and-drop / file picker; .csv, .tsv and .txt files, max **15 MiB**, **150 columns** and **100,000 rows** (client-side guardrails; actual device performance varies)
 - UTF-8 CSV quoted fields, escaped quotes, multiline cells, BOM, delimiter detection, duplicate headers, malformed-file rejection
 - Dashboard: row/column counts, missing cells, duplicate rows, column completeness and type inference
 - Data explorer with cell search and pagination
 - Column insights: inferred numeric/date/text type, missing/unique values and examples
 - Remove exact duplicates, trim whitespace, drop rows containing missing data, drop a column, standardize case, fill missing with text/mean/median, rename columns, find/replace
 - Undo/redo (up to 30 undo snapshots), export cleaned CSV, export/import reusable JSON transformation recipe
-- No file upload, account, server, or paid API
+- Cleaning needs no account or file transfer to a server. Aggregate product measurement uses a Cloudflare Worker and D1.
 
 ## Run locally
 
-The app is deliberately dependency-free at runtime and uses native browser ES modules. **Do not open `index.html` directly as a `file://` URL**; run it via HTTP:
-
-```bash
-python3 -m http.server 5173
-# Then open http://localhost:5173
-```
-
-Or use any static HTTP server. Node.js 22+ is required only for tests/build:
+Use Node 24 for the build and tests, including the built-in SQLite integration test. Serve the generated site over HTTP so browser module workers can load.
 
 ```bash
 npm run build
 npm test
-# ./dist is the publishable static website
+python3 -m http.server 5173 --bind 127.0.0.1 --directory dist
 ```
+
+Open http://127.0.0.1:5173. The static server does not implement Worker APIs or extensionless redirects. See the audit for local Worker checks.
 
 The TypeScript entry point is `src/csv.ts`. Edit modules under `src/engine/`, then regenerate and commit both `csv.js` and `engine/*.js` using TypeScript 5.9.3. See [foundation checks and measurements](FOUNDATION.md).
 
@@ -42,25 +37,19 @@ The TypeScript entry point is `src/csv.ts`. Edit modules under `src/engine/`, th
 tsc --target ES2022 --module ES2022 --moduleResolution bundler --outDir . src/csv.ts
 ```
 
-## Deploy for free
+## Hosting and aggregate measurement
 
-**Cloudflare Pages** (static hosting): push this repository to GitHub, then create a Pages project with Git integration. Set **build command** to `npm run build` and **output directory** to `dist`. No secrets, database, or paid plan are needed for this application. Alternatively drag the contents of `dist` into a static host's uploader.
-
-**GitHub Pages:** GitHub repository → Settings → Pages → Source: GitHub Actions and use `.github/workflows/deploy.yml`. This workflow is included. (If choosing GitHub Pages, the relative `./` asset references work with a repository subdirectory.)
-
-No production URL is included: the site only becomes public once deployed from an account you control.
-
-## Measure real user engagement
+The configured public origin is https://data-prep.dataprep-tools.workers.dev/. Cloudflare serves built assets and routes /api/* to worker/index.js. Static hosting alone lacks the event and metrics APIs. Public links assume a site root. See [SEO setup](SEO_SETUP.md).
 
 The browser keeps local usage counters and sends allowlisted event names to the Cloudflare Worker for daily aggregate counts in D1. Cloudflare Web Analytics tracks visits separately. See [product analytics setup](PRODUCT_ANALYTICS_SETUP.md). Counts cannot establish unique users.
 
 ## Limitations / roadmap
 
-- Browser main-thread parsing; very large files can be slow. Next: Web Worker and streaming parser.
+- Workers parse whole files in memory. Wide inputs can exhaust browser resources.
 - Numeric inference is conservative. Values such as localized currencies and scientific notation are treated as text.
-- All operations are local. The 30 undo snapshots may use significant memory on large files.
+- Undo keeps up to 30 checkpoints. Recovery replays approved operations and requires access to the original file.
 - Recipe JSON is user-supplied; use only trusted recipes. The importer allowlists operations, but this is not a comprehensive untrusted-input schema validator.
-- No cloud account, persistent datasets, XLSX import, charting, or AI predictions in v1.
+- No cloud account, persistent datasets, XLSX import, charting, or AI predictions.
 - An accessibility audit and broader cross-browser checks should be performed before advertising this as fully production-validated.
 
 ## Security & privacy
