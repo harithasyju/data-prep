@@ -18,13 +18,28 @@ export default {
       if (origin !== url.origin || (fetchSite && fetchSite !== 'same-origin')) {
         return json({ error: 'Forbidden origin' }, 403);
       }
-      if (!request.headers.get('Content-Type')?.startsWith('application/json')) return json({ error: 'Expected JSON' }, 415);
+      if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return json({ error: 'Expected JSON' }, 415);
       if (Number(request.headers.get('Content-Length') || 0) > 128) return json({ error: 'Request too large' }, 413);
       let body;
       try {
-        const raw = await request.text();
-        if (raw.length > 128) return json({ error: 'Request too large' }, 413);
+        // Bound reads even if a streaming client supplies no Content-Length.
+        const bytes = new Uint8Array(128);
+        let length = 0;
+        const reader = request.body.getReader();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value.byteLength > bytes.length - length) {
+            void reader.cancel().catch(() => {});
+            return json({ error: 'Request too large' }, 413);
+          }
+          bytes.set(value, length);
+          length += value.byteLength;
+        }
+        const raw = new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, length));
         body = JSON.parse(raw);
+        if (!/^\s*\{\s*"event"\s*:\s*"[a-z_]+"\s*\}\s*$/.test(raw))
+          return json({ error: 'Invalid event' }, 400);
       } catch { return json({ error: 'Invalid JSON' }, 400); }
       if (!body || typeof body !== 'object' || Array.isArray(body) ||
           Object.keys(body).length !== 1 || !ALLOWED.has(body.event)) {
@@ -32,8 +47,9 @@ export default {
       }
       const day = new Date().toISOString().slice(0, 10);
       try {
-        await env.DB.prepare(`INSERT INTO daily_events (day, event, total) VALUES (?, ?, 1)
+        const result = await env.DB.prepare(`INSERT INTO daily_events (day, event, total) VALUES (?, ?, 1)
           ON CONFLICT(day, event) DO UPDATE SET total = total + 1`).bind(day, body.event).run();
+        if (!result.success) return json({ error: 'Analytics storage unavailable' }, 503);
         return new Response(null, { status: 204, headers: PRIVATE_HEADERS });
       } catch { return json({ error: 'Analytics storage unavailable' }, 503); }
     }

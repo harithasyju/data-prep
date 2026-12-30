@@ -1,43 +1,16 @@
-# DataPrep organic discovery update
+# Discovery and evidence audit
 
-## Files and safe deployment
+The audited baseline is merged Phase 6 at 111ce5e. Production requests through the environment proxy failed at CONNECT with HTTP 403, including a retry. This is not an origin response. Live headers, deployed version, analytics collection, Search Console ownership, indexing and ranking remain unverified.
 
-This update adds four useful CSV guide pages, a sitemap, robots.txt, and canonical metadata. It does **not** overwrite your `index.html`: the build injects the homepage canonical and guide link into `dist/index.html`, preserving the Cloudflare Web Analytics script and Google Search Console verification tag.
+## Findings
 
-Merge these patch paths at your GitHub repository root:
+* Wrangler 4.177.0 local static assets returned 307 for the four .html guide URLs and 200 at their extensionless destinations. The old sitemap, canonical and Open Graph URLs pointed to the redirecting forms. The build now publishes six canonical entries including / and /case-study. Existing .html links still work through redirects and on a plain static server. No Worker route or asset configuration changed.
+* The homepage keeps its title, description, canonical, Google verification and Web Analytics snippet. Static header and footer anchors lead to the guide hub and engineering article without relying on workspace JavaScript. All four guides include worked examples. The cleaner guide now warns that spreadsheets may execute formula-like CSV text.
+* The metrics shell has noindex,nofollow and no sitemap entry or public navigation link. The previous robots block on its .html alias could prevent discovery of the redirect and noindex. The shell is crawlable so crawlers can see noindex. The API is disallowed in robots.txt. Access to actual metrics still requires server-side authorization. Robots directives cannot secure data.
+* The public article cites the Phase 5 benchmark protocol and identifies its fixtures, hardware limits and tradeoffs. Production figures are explicitly pending. Before publishing any aggregate, record the UTC interval, instrumentation version, known outages, test contamination and denominator. No user counts or rankings can be inferred.
 
-- `scripts/build.mjs` — **replace** existing file (adds a final SEO build step)
-- `scripts/seo.mjs` — **new**
-- `public/robots.txt` — **replace**
-- `public/sitemap.xml` — **new**
-- `public/tools/` — **new directory with four HTML pages**
-- `tests/seo.test.js` — **new**
+## Reproduction and checks
 
-No changes to `index.html`, `app.js`, telemetry, Worker, secrets, or database are required.
+Run `npm run build` before `npm test`. For a local routing check, copy dist into an isolated directory as site and run Wrangler 4.177.0 dev --local --assets site there, without a production config or credentials. Check /robots.txt, /sitemap.xml, /, each sitemap path, /metrics and the .html aliases. The local check returned 200 on all final paths and 307 from the .html aliases. The local Python smoke server serves the files directly without Cloudflare redirects.
 
-## Validation
-
-Run `npm run build`, then `npm test`. Open these URLs after a successful deployment:
-
-- https://data-prep.dataprep-tools.workers.dev/sitemap.xml
-- https://data-prep.dataprep-tools.workers.dev/robots.txt
-- https://data-prep.dataprep-tools.workers.dev/tools/csv-cleaner.html
-- https://data-prep.dataprep-tools.workers.dev/tools/remove-duplicate-csv-rows.html
-- https://data-prep.dataprep-tools.workers.dev/tools/csv-missing-values.html
-- https://data-prep.dataprep-tools.workers.dev/tools/trim-csv-whitespace.html
-
-Check that the homepage still loads, CSV transforms and exports work, Cloudflare visits are recorded, product metrics work, and the Google verification tag remains in View Source.
-
-## Search Console actions
-
-1. Go to Google Search Console → Sitemaps; enter `sitemap.xml` and submit.
-2. Inspect each new tool URL individually and request indexing if desired.
-3. Under Performance → Search results, view organic impressions, clicks, click-through rate, and average position; filter to the specific guide URLs to understand which pages attract searchers.
-4. Compare these with Cloudflare Web Analytics referrers and D1 action counts. D1 events are **actions, not unique users**, and do not establish that a visitor came from Google.
-5. Review results over multiple weeks. No ranking or traffic is guaranteed.
-
-## Boundaries
-
-`robots.txt` is a crawler instruction, **not access control**. `/metrics.html` remains publicly loadable but requires your private admin token to retrieve data; we add `noindex` to the HTML and omit it from the sitemap.
-
-Guides are educational, not separate CSV engines: their CTA routes users into the existing DataPrep workspace. Do not claim each guide is a standalone feature.
+After a separately authorized release, verify final response codes and canonical tags on the public host. In the existing Search Console property inspect the homepage, guides and /case-study. Under Sitemaps check sitemap.xml and submit it only if missing. Review coverage and search performance by comparable date windows. No submission, indexing request or production change was made.

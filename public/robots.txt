@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /metrics.html
+Disallow: /api/
 Sitemap: https://data-prep.dataprep-tools.workers.dev/sitemap.xml

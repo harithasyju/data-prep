@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://data-prep.dataprep-tools.workers.dev/</loc></url>
-  <url><loc>https://data-prep.dataprep-tools.workers.dev/tools/csv-cleaner.html</loc></url>
-  <url><loc>https://data-prep.dataprep-tools.workers.dev/tools/remove-duplicate-csv-rows.html</loc></url>
-  <url><loc>https://data-prep.dataprep-tools.workers.dev/tools/csv-missing-values.html</loc></url>
-  <url><loc>https://data-prep.dataprep-tools.workers.dev/tools/trim-csv-whitespace.html</loc></url>
+  <url><loc>https://data-prep.dataprep-tools.workers.dev/tools/csv-cleaner</loc></url>
+  <url><loc>https://data-prep.dataprep-tools.workers.dev/tools/remove-duplicate-csv-rows</loc></url>
+  <url><loc>https://data-prep.dataprep-tools.workers.dev/tools/csv-missing-values</loc></url>
+  <url><loc>https://data-prep.dataprep-tools.workers.dev/tools/trim-csv-whitespace</loc></url>
+  <url><loc>https://data-prep.dataprep-tools.workers.dev/case-study</loc></url>
 </urlset>

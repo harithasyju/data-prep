@@ -1,51 +1,47 @@
-# DataPrep Studio — private product-event analytics upgrade
+# Product measurement and launch runbook
 
-This patch is intended for the existing GitHub-connected **Cloudflare Worker** named `data-prep`. It adds a small event API and private 90-day metrics page. CSV files still stay in the browser; only a fixed event name is sent to your Worker.
+## Existing architecture
 
-**Important: this is an UPDATE, not a replacement website.** Do not replace your current `index.html`. It contains your real Cloudflare Web Analytics beacon; the initial source archive here predates that change. Upload the patch files into the corresponding paths in your GitHub repository. The build script automatically corrects the app's on-page privacy disclosure while keeping your existing beacon.
+The home page retains its Cloudflare Web Analytics beacon. Page traffic and performance signals are separate from product counters. A visit cannot be joined to a product event. The guides and engineering article do not add a beacon. The existing browser-local usage totals remain on the device and are never read to construct requests.
 
-## Files to upload / replace
+The application calls POST /api/events with exactly one fixed name, for example `{"event":"csv_opened"}`. No file data, sizes, inputs, names, exception strings, stack traces, URLs, cookies or identifiers are added to the payload. Same-origin fetch omits credentials and referrer and rejects redirects. The network provider necessarily handles connection metadata such as the source IP. This application does not log requests or save that metadata in D1. Platform logging policies were not inspected. Never enable body or Authorization header logging.
 
-- Replace `app.js`
-- Add `telemetry.js`
-- Replace `scripts/build.mjs`
-- Add `worker/index.js`
-- Add `migrations/0001_daily_events.sql`
-- Add `tests/telemetry.test.js`
-- Add `public/metrics.html`
-- Add `wrangler.toml.example` (rename after database creation)
-- Add this document
+The Worker checks method, binding, Origin, Fetch Site when present, media type, byte limit (128 even without Content-Length), UTF-8, single-field JSON and the finite allowlist. It increments daily_events by server UTC day and event. A 204 follows a successful D1 result. No schema, secret or dashboard change is required for this update. Keep DB out of previews.
 
-Do not upload `dist/` or any actual token. Do not change `index.html` or your existing Web Analytics snippet.
+## Counting rules
 
-## Set up D1 (once)
+| Name | When one increment is attempted |
+|---|---|
+| csv_opened | A local CSV, TSV or TXT finished loading into the cleaning workspace. Reopening counts again. |
+| sample_opened | The bundled example finished loading instead. |
+| import_failed | A cleaning load passed extension and size checks then failed during processing or setup. Includes sample loads. Excludes aborts, declined replacements and picker cancellation. |
+| repair_previewed | A nonempty cleaning, recipe or pipeline preview opened after staging and revision checks. |
+| repair_cancelled | An open repair preview closed without the approve action, including Escape. Excludes stopping a running worker and closing the page. |
+| repair_applied | An approved nonempty operation batch committed to workspace state. One per batch, including no-op changes. |
+| clean_remove_duplicates, clean_trim_whitespace, clean_drop_missing, clean_standardize_case | One per corresponding committed step, including steps inside batches. |
+| clean_fill_missing, clean_drop_column, clean_rename_column, clean_find_replace | Same per-step counting. No field names, values or affected counts. |
+| csv_exported | Legacy name for handing a nonempty protected or raw cleaning CSV to a browser download link. |
+| quality_report_requested | A generated quality report passed revision checks and the download link was invoked. |
+| download_failed | Synchronous download preparation or handoff failure in cleaning, including recipe, contract, pipeline and report files. Excludes failures during generation and browser or disk failures after handoff. |
+| worker_failed | An active cleaning worker emitted error or messageerror. May overlap import_failed. Excludes ordinary input errors, construction failures, supersession and cancellation. |
 
-1. Log into Cloudflare. Open **Workers & Pages > D1 SQL Database > Create** and create a database named `dataprep-events` (or use Wrangler CLI: `npx wrangler d1 create dataprep-events`).
-2. Copy the exact **Database ID**. Rename `wrangler.toml.example` to `wrangler.toml` in your GitHub repository and replace `REPLACE_WITH_REAL_DATABASE_ID` with the ID. This ID is a public resource identifier, not a credential.
-3. Initialize the remote database schema using the Cloudflare D1 console SQL editor and paste the SQL from `migrations/0001_daily_events.sql`, OR run from a terminal in your repository:
-   `npx wrangler d1 execute dataprep-events --remote --file migrations/0001_daily_events.sql`
-4. In **Workers & Pages > data-prep > Settings > Variables and Secrets**, create a **Secret** called `METRICS_ADMIN_TOKEN` with a long random value (at least 32 random bytes). Keep the value private; do not place it in GitHub, HTML, URLs, or chat. If the dashboard creates a new Worker version, verify the secret persists on the next deployment.
-5. In **Workers & Pages > data-prep > Settings > Builds**, keep `npm run build` as build command and change the **Deploy command** to `npx wrangler deploy --config wrangler.toml`. Keep root path `/` if `package.json` is at repository root. `wrangler.toml` already contains the Worker name, compatibility date, assets directory, and D1 binding; the old `--assets ./dist` CLI flags are no longer needed.
-6. Commit all changed files together after steps 1–4. GitHub integration should trigger a deploy. Check the Cloudflare build/deploy log.
-7. Visit your DataPrep website, open the sample CSV, apply a cleaning operation, and export once. Then open `https://data-prep.dataprep-tools.workers.dev/metrics.html`, enter the private secret, and load the aggregate counts. (Enter the secret into **your own live site's** page, not ChatGPT.)
+Comparison sends no product events. Neither undo nor redo emits step events. Successful recipe, pipeline and contract file downloads have no counter. Subsequent actions on samples use the same names as real-file actions. One approval of a three-step pipeline produces one batch event and three step events. The old total across categories is not comparable with a post-change total.
 
-## What is counted
+## Delivery and interpretation
 
-- `csv_opened` — real local file successfully parsed and opened.
-- `sample_opened` — sample dataset opened (separate from real CSVs).
-- `clean_*` — a cleaning action successfully applied. Undo/redo are not counted.
-- `csv_exported` — user requested a cleaned CSV download.
+Each document attempts at most 200 events. Keepalive allows delivery to continue across navigation where supported. No persistent queue or background replay. Requests might complete out of order or cross UTC midnight. Inspect `(await import('/telemetry.js')).deliveryCounts()` in the page console for attempted, acknowledged, unconfirmed and capped counts in memory. Pending equals attempted minus acknowledged minus unconfirmed. A lost response may hide a committed increment. Retrying it could double-count. The business workflow never awaits analytics.
 
-Nothing about CSV contents, filenames, columns, values, file sizes, visitors, IP addresses, or sessions is written to D1 by this feature. Aggregation is by UTC day + allowlisted event name. No unique-user counts or conversion-rate claims are possible from this data alone. Network failures and blockers can undercount; malicious or repeated actions can overcount. The endpoint validates same-origin browser calls but public endpoints cannot prove a unique human user. For a large audience, add proper server-side abuse controls and retention cleanup before relying on these metrics for external claims.
+Blockers, network interruptions, quota limits, page closure, client caps and older cached code can undercount. Repeats, automation, tests on production, sample sessions and forged same-origin headers can inflate totals. The client cap is not a server rate limit. Never infer people, retention, funnel completion, conversion, causal impact, file saves or satisfaction from these aggregates. A zero or absent event is not evidence that nobody used a feature.
 
-## Verify
+## Operator checks
 
-- `npm test` (10 current tests)
-- `npm run build`
-- Browser DevTools > Network: after loading a CSV, verify `POST /api/events` returns `204` and the request body contains only `{ "event": "csv_opened" }`.
-- A failed product event must not interrupt file processing.
-- Existing Cloudflare Web Analytics pageview tracking should continue after deployment.
+1. After an authorized release, inspect Workers & Pages → data-prep → Metrics for request errors and D1 → dataprep-events → Metrics for writes, quota pressure and anomalous spikes. Do not paste tokens into URLs, tickets or screenshots.
+2. In the existing /metrics.html shell use the authorized token over HTTPS. GET /api/metrics returns up to 90 UTC calendar days including today. The reporting window does not delete older rows. This change stores additional categories under the same retention policy.
+3. For 401 verify the operator token locally. For 503 check DB availability, quotas and existing binding status. A preview without DB should return 503. For 400/403/413/415 check frontend and Worker versions, origin, payload shape and size. Never inspect uploaded values for diagnostics. Compare counts only for complete UTC days with the same instrumentation and note releases, incidents and known testing periods.
+4. If traffic is suspicious, withhold claims. A public write endpoint can be abused. Before expansion, review available rate-limiting controls and cost limits with the owner. No dashboard changes were made or are required for the existing aggregate schema.
 
-## Cost / limitations
+## Optional feedback remains disabled
 
-Cloudflare D1 has free-tier daily operation and storage quotas; counts consume writes. D1 is not enabled until you configure it. The client code is fail-open for data processing (analytics failures do not break CSV cleaning). A 90-day API reporting window is implemented; the stored aggregate rows are not automatically deleted. Add scheduled cleanup before retention is required by your privacy policy.
+No form, endpoint, new event or storage is active. Before enabling it, require owner approval and demonstrated abuse protection and automated expiry. Proposed UI uses an optional fieldset with a visible legend, labeled radio choices (helpful, partly, unhelpful), an unchecked consent checkbox describing purpose and retention, explicit Submit and Skip, keyboard focus and a polite success or retry message. Skipping sends nothing. Never attach dataset fields, free text, contact details, paths, identifiers or screenshots.
+
+Require server-enforced limits before storage, for example five submissions per minute per network source at the edge and a global daily ceiling. Do not persist source addresses or hashes in the application. Reject oversized, cross-origin or unexpected requests. Fail closed if limit checks are unavailable. Store UTC day and choice counts only in isolated storage, expire after 30 days, verify deletion and suppress small public totals. Repeated votes still cannot establish satisfaction rates. Keep disabled until rate limiting, consent, abuse monitoring, retention cleanup and keyboard tests are verified.
