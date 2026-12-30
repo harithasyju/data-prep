@@ -394,7 +394,12 @@ function bind(){
  })
  const column=$('#column-select');column.addEventListener('change',e=>state.selected=e.target.value);
  $('#fill-strategy').addEventListener('change',e=>{$('#fill-input').disabled=e.target.value!=='custom';$('#fill-input').placeholder=e.target.value==='custom'?'Replacement value':'Calculated automatically'});
- document.querySelectorAll('[data-op]').forEach(el=>el.addEventListener('click',()=>{const col=state.selected;switch(el.dataset.op){case'dedupe':mutate({type:'removeDuplicates'});break;case'trim':mutate({type:'trimWhitespace',column:'*'});break;case'dropall':mutate({type:'dropMissing',column:'*'});break;case'lower':case'upper':case'title':mutate({type:'standardizeCase',column:col,mode:el.dataset.op});break;case'dropcol':mutate({type:'dropColumn',column:col});break;case'dropselected':mutate({type:'dropMissing',column:col});break;case'fill':mutate({type:'fillMissing',column:col,strategy:$('#fill-strategy').value,value:$('#fill-input').value});break;case'rename':mutate({type:'renameColumn',column:col,value:$('#rename-input').value});break;case'replace':mutate({type:'findReplace',column:col,find:$('#find-input').value,replace:$('#replace-input').value});break}}));
+ document.querySelectorAll('[data-op]').forEach(el=>el.addEventListener('click',()=>{const col=state.selected;switch(el.dataset.op){case'dedupe':mutate({type:'removeDuplicates'});break;case'trim':mutate({type:'trimWhitespace',column:'*'});break;case'dropall':mutate({type:'dropMissing',column:'*'});break;case'lower':case'upper':case'title':mutate({type:'standardizeCase',column:col,mode:el.dataset.op});break;case'dropcol':mutate({type:'dropColumn',column:col});break;case'dropselected':
+   // The version 1 dropMissing recipe reserves * for all columns.
+   if (col === '*') return notify('Rename the * column before dropping rows for it. No changes applied.', true)
+   mutate({type:'dropMissing',column:col})
+   break;
+ case'fill':mutate({type:'fillMissing',column:col,strategy:$('#fill-strategy').value,value:$('#fill-input').value});break;case'rename':mutate({type:'renameColumn',column:col,value:$('#rename-input').value});break;case'replace':mutate({type:'findReplace',column:col,find:$('#find-input').value,replace:$('#replace-input').value});break}}));
 }
 $('#recipe-input').addEventListener('change',async e=>{const file=e.target.files[0];if(file)await importRecipe(file);e.target.value=''});
 els.file.addEventListener('change',e=>{handleFile(e.target.files[0]);e.target.value=''});
