@@ -102,14 +102,14 @@ export function openComparison(rules, download, h) {
       }
       if (m.type === 'page' && $('#records')) page(m)
       if (m.type === 'download') {
-        download(
-          'dataprep-comparison.' + m.format,
-          m.text,
-          { csv: 'text/csv', txt: 'text/plain', json: 'application/json' }[
-            m.format
-          ],
-        )
-        status.textContent = ''
+        try {
+          const mime = { csv: 'text/csv', txt: 'text/plain', json: 'application/json' }
+          // Keep comparison outside the event stream, including download failures.
+          download('dataprep-comparison.' + m.format, m.text, mime[m.format], false)
+          status.textContent = 'Download requested. Check your downloads.'
+        } catch {
+          status.textContent = 'Could not start download. Check browser permissions and retry.'
+        }
       }
       if (m.type === 'error') {
         status.textContent = m.message

@@ -82,7 +82,8 @@ def smoke(page, origin):
     assert events.count({'event': 'csv_opened'}) == 1
     assert events.count({'event': 'clean_trim_whitespace'}) == 1
     assert all(e in [{'event': name} for name in
-                     ['csv_opened', 'clean_trim_whitespace', 'csv_exported']] for e in events), events
+                     ['csv_opened', 'clean_trim_whitespace', 'csv_exported', 'repair_previewed',
+                      'repair_applied', 'quality_report_requested', 'import_failed']] for e in events), events
     assert not unexpected and not errors, (unexpected, errors)
 
 

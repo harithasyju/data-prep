@@ -1,3 +1,4 @@
+import { trackProductEvent } from './telemetry.js'
 import {processLocal} from './jobs.js'
 import {
   contract,
@@ -150,7 +151,8 @@ export function bindPortable(
       )
         throw new Error('Dataset changed. Download again.')
       download('dataprep-quality.txt', text, 'text/plain;charset=utf-8')
-      notify('Quality report download started. Data unchanged.')
+      trackProductEvent('quality_report_requested')
+      notify('Quality report download requested. Data unchanged.')
     } catch (error) {
       notify(error.message, true)
     }

@@ -1,3 +1,4 @@
+import { trackProductEvent } from './telemetry.js'
 import {processLocal} from './jobs.js'
 import { contractTools, parameters } from './portability.js'
 import {
@@ -169,7 +170,10 @@ export async function reviewRecipe(state, input, commit, notify, schemaMessage =
  </section>
  <footer><button class="secondary-btn" autofocus id="cancel-repair">Cancel</button><button class="primary-btn" id="approve-repair">Approve and apply</button></footer>`
   dialog.onclose = () => {
-    if (dialog.returnValue !== 'apply') notify('Preview cancelled. No changes applied.')
+    if (dialog.returnValue !== 'apply') {
+      trackProductEvent('repair_cancelled')
+      notify('Preview cancelled. No changes applied.')
+    }
     dialog.remove()
   }
   dialog.querySelector('#cancel-repair').onclick = () => dialog.close()
@@ -191,4 +195,5 @@ export async function reviewRecipe(state, input, commit, notify, schemaMessage =
   }
   document.body.append(dialog)
   dialog.showModal()
+  trackProductEvent('repair_previewed')
 }

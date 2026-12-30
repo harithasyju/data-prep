@@ -1,3 +1,4 @@
+import { trackProductEvent } from './telemetry.js'
 // One active request per worker. Supersession terminates synchronous CPU work.
 export function createQueue(start) {
   let worker,
@@ -21,8 +22,10 @@ export function createQueue(start) {
       const job = { resolve, reject }
       pending = job
       worker.onerror = worker.onmessageerror = () => {
-        if (pending === job)
+        if (pending === job) {
+          trackProductEvent('worker_failed')
           stop(new Error('Worker unavailable. Retry or use a smaller file.'))
+        }
       }
       worker.onmessage = ({ data }) => {
         if (pending !== job) return

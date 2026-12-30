@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keeping CSV repairs reversible in a browser | DataPrep Studio</title>
+<meta name="description" content="How DataPrep Studio stages CSV repairs locally, replays approved changes and measures browser responsiveness on 100,000 synthetic rows.">
+<link rel="canonical" href="https://data-prep.dataprep-tools.workers.dev/case-study">
+<meta property="og:url" content="https://data-prep.dataprep-tools.workers.dev/case-study">
+<meta property="og:title" content="Keeping CSV repairs reversible in a browser">
+<meta property="og:description" content="A browser worker, a replayable history and the cost of keeping a CSV editor responsive.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f8ff;color:#172443;font:1.05rem/1.65 system-ui,sans-serif}
+header,main,footer{max-width:850px;margin:auto;padding:1.25rem}
+header,footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:1rem}
+a{color:#3344ad;text-underline-offset:.24em;font-weight:650}
+a:focus-visible{outline:3px solid #173ab5;outline-offset:4px}
+article{padding:clamp(1rem,5vw,3.2rem);background:white;border-radius:20px;border:1px solid #dae0f2}
+h1,h2{line-height:1.12;letter-spacing:-.04em}h1{font-size:clamp(2.1rem,6vw,3.7rem);margin:.7rem 0 1.2rem}
+h2{margin-top:2.2rem;font-size:1.55rem}p,li{color:#374764}
+.kicker{color:#176455;font-weight:750;letter-spacing:.09em;font-size:.8rem;text-transform:uppercase}
+.callout{padding:1.25rem;background:#edf1ff;border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:.92rem;overflow-wrap:anywhere}
+caption{text-align:left;font-weight:bold;padding:.6rem 0}
+th,td{padding:.65rem .3rem;border-bottom:1px solid #cdd6eb;text-align:right}th:first-child{text-align:left}
+@media(max-width:440px){main{padding:.5rem}table{font-size:.82rem}}
+</style>
+</head>
+<body>
+<header><a href="/">DataPrep Studio</a><a href="/tools/csv-cleaner.html">CSV guides</a></header>
+<main><article>
+<div class="kicker">Engineering case study</div>
+<h1>Keeping CSV repairs reversible in a browser</h1>
+<p>Two identical lines in a transaction file could be an accidental copy or two real purchases. Software can count matches. It cannot tell you which purchase to discard.</p>
+<p class="callout"><strong>Try the decision yourself.</strong> <a href="/">Open the sample</a>, then preview duplicate removal. Ten rows would become nine. Cancel and check that all ten remain. Approve a second preview and use Undo to restore the tenth.</p>
+<h2>Where the data goes</h2>
+<p>A local worker parses the file, profiles columns and holds the working grid. The page requests samples and pages of rows. A separate comparison worker matches only the keys you select and leaves ambiguous matches unresolved.</p>
+<ol>
+<li><strong>Stage.</strong> Run every recipe step against a candidate dataset. A failed step leaves the approved revision alone.</li>
+<li><strong>Review.</strong> Show affected counts, examples and rule failures before and after. Fewer failures can simply mean fewer rows survived.</li>
+<li><strong>Commit or recover.</strong> Approval advances the revision. Cancelling a running task can terminate the worker. Reopening the original file in memory and replaying approved operations restores the working state.</li>
+</ol>
+<p>Replay saves space in long histories but costs time. Undo covers 30 recent steps. The open tab and readable source file matter. Download work before leaving. Reports describe the processing performed and cannot certify data accuracy.</p>
+<h2>Did the interface stay responsive?</h2>
+<p>The experiment measured the largest gap between ticks of a 10 ms page timer during each action. A smaller gap means the page had more opportunities to respond.</p>
+<table>
+<caption>100,000 synthetic rows · median of three runs</caption>
+<thead><tr><th scope="col">Measure</th><th scope="col">Phase 4</th><th scope="col">Phase 5</th></tr></thead>
+<tbody>
+<tr><th scope="row">Load timer gap</th><td>401 ms</td><td>57 ms</td></tr>
+<tr><th scope="row">Preview timer gap</th><td>346 ms</td><td>12 ms</td></tr>
+<tr><th scope="row">Preview elapsed</th><td>359 ms</td><td>328 ms</td></tr>
+<tr><th scope="row">Forensics elapsed</th><td>132 ms</td><td>199 ms</td></tr>
+</tbody></table>
+<p>Preview responsiveness improved while scanning took longer. Sampled browser memory stayed close to 1 GiB. These historical lab results cover five columns with missing amounts, quoted commas and repeated rows in headless Chromium 156 on Linux with a four-CPU quota. They cannot predict your device’s performance.</p>
+<p>Inputs remain limited to 15 MiB, 100,000 rows and 150 columns per file. Wide data can exhaust memory earlier. Read the <a href="https://github.com/harithasyju/data-prep/blob/111ce5ec8f2a135b00acb386b4d08933eafc45ad/PERFORMANCE.md">measurement protocol and limitations</a>.</p>
+<h2>What production evidence can show</h2>
+<p>Cloudflare Web Analytics measures page traffic separately. The app sends fixed event names to count actions by UTC day. The counters have no user or session identifiers. A single recipe can increment multiple counters, and automation can repeat requests.</p>
+<div class="callout"><strong>Production evidence pending</strong><br>Observation dates, import totals, approved repairs and download requests have no verified figures published here. A download request cannot establish that a file was saved. Unique users, retention and conversion cannot be derived from these counts.</div>
+</article></main>
+<footer><a href="/">Open the workspace</a><a href="/tools/remove-duplicate-csv-rows.html">Review duplicate rows</a></footer>
+</body></html>

@@ -17,7 +17,27 @@ const notify = (message, isError=false) => { if(message==='Superseded')return; e
 for (const event of ['pointerdown', 'keydown']) {
   document.addEventListener(event, () => els.notice.classList.remove('show'), true)
 }
-const download = (name, content, mime) => {const blob=new Blob([content],{type:mime});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+function download(name, content, mime, measure = true) {
+  let url, link
+  try {
+    if (content == null) throw new Error()
+    const blob = new Blob([content], { type: mime })
+    if (!blob.size) throw new Error()
+    url = URL.createObjectURL(blob)
+    link = document.createElement('a')
+    if (!('download' in link)) throw new Error()
+    link.href = url
+    link.download = name
+    document.body.appendChild(link)
+    link.click()
+  } catch {
+    if (measure) trackProductEvent('download_failed')
+    throw new Error('Could not start download. Check browser permissions and retry.')
+  } finally {
+    link?.remove()
+    if (url) setTimeout(() => URL.revokeObjectURL(url), 30000)
+  }
+}
 const track = (event) => { try { const k='dataprep-local-usage';const data=JSON.parse(localStorage.getItem(k)||'{}');data[event]=(data[event]||0)+1;localStorage.setItem(k,JSON.stringify(data)); }catch{} };
 
 function sample() {
@@ -61,6 +81,7 @@ async function handleFile(file, source = 'file') {
     trackProductEvent(source === 'sample' ? 'sample_opened' : 'csv_opened')
     notify(count(data.rowCount) + (data.rowCount === 1 ? ' row' : ' rows') + ' loaded successfully')
   } catch (error) {
+    if (error.name !== 'AbortError') trackProductEvent('import_failed')
     if (error.message !== 'Superseded') notify(error.message + ' File not loaded. Check Help and try again.', true)
   }
 }
@@ -100,6 +121,7 @@ function commitRecipe({ data, operations, history }, changes) {
     render()
     throw error
   }
+  trackProductEvent('repair_applied')
   for (const op of operations) {
     track('transformations')
     trackProductEvent(eventForOperation(op.type))
@@ -160,7 +182,7 @@ async function exportClean(spreadsheetSafe = true) {
     )
     track('exports')
     trackProductEvent('csv_exported')
-    notify('Clean CSV downloaded')
+    notify('CSV download requested. Check your downloads.')
   } catch (error) {
     notify(error.message, true)
   }
@@ -171,7 +193,7 @@ function exportRecipe() {
     JSON.stringify({ version: 1, operations: state.operations }, null, 2),
     'application/json',
   )
-  notify('Cleaning recipe downloaded')
+  notify('Recipe download requested')
 }
 async function importRecipe(file) {
   const target = state.data
@@ -356,7 +378,9 @@ function bind(){
  on('export-raw',()=>{
    if(confirm('Raw CSV may run formulas in spreadsheet apps. Download unprotected values?')) exportClean(false)
  })
- on('export-recipe',exportRecipe);on('import-recipe',()=>$('#recipe-input').click());on('undo-btn',undo);on('redo-btn',redo);on('new-file',()=>els.file.click());on('start-over',()=>{if(confirm('Start over? Your current unsaved dataset and history will be cleared.')){state.data=null;state.original=null;render()}});
+ on('export-recipe', () => {
+   try { exportRecipe() } catch (error) { notify(error.message, true) }
+ });on('import-recipe',()=>$('#recipe-input').click());on('undo-btn',undo);on('redo-btn',redo);on('new-file',()=>els.file.click());on('start-over',()=>{if(confirm('Start over? Your current unsaved dataset and history will be cleared.')){state.data=null;state.original=null;render()}});
  on('view-columns',()=>{state.tab='columns';render()});on('view-rows',()=>{state.tab='table';render()});
  on('prev-page',()=>{state.page--;render()});on('next-page',()=>{state.page++;render()});
  const search=$('#table-search')
