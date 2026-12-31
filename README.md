@@ -69,3 +69,7 @@ See [launch verification](LAUNCH.md) for the measurement model, public case stud
 ## Python CLI
 
 [Install the offline CLI](packages/dataprep-cli/README.md) to validate CSVs, preview pipeline results in a quality report and apply supported v1 pipelines to a separate output file.
+
+## Data quality CI
+
+[Run the DataPrep quality gate](actions/data-quality/README.md) to validate CSVs against v1 contracts and produce aggregate Markdown, JSON and JUnit reports.
