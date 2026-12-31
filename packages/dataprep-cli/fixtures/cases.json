@@ -1,0 +1,15 @@
+[
+  {"name":"example"},
+  {"name":"empties","columns":["a", "b"],"csv":"a,b\n\n,\n\"\",\nX,\nX,\nY,2\n","ops":[{"type":"dropColumn","column":"a"},{"type":"removeDuplicates"}]},
+  {"name":"markers","columns":["a", "b"],"csv":"a,b\nn/a,x\n null ,1\nUNDEFINED,NA\n-1,1\n-1,2\n","ops":[{"type":"dropMissing","column":"*"}],"rules":[{"kind":"unique","column":"a"},{"kind":"required","column":"a"}]},
+  {"name":"safety","columns":["a;b;c", "+flag"],"csv":"\ufeff\"a;b;c\",+flag\r\n\u200b=1,+4.2\r\n＠X,-1e-2\r\n\tbad,  +3\r\n@x,\uff1d42","ops":[{"type":"renameColumn","column":"+flag","value":"=flag"}]},
+  {"name":"tabs","columns":["a", "a (2)", "Column 3"],"sep":"tab","csv":"a\ta\t\r\n1\t\"hello\r\nworld\"\t9\r\n2\tB\r\n","ops":[{"type":"standardizeCase","mode":"lower","column":"a (2)"}]},
+  {"name":"precision","csv":"n\n0.1\n0.10000000000000001\n+1\n.2\n-0.0\n1e3\n 1\n","rules":[{"kind":"range","column":"n","max":0.1},{"kind":"integer","column":"n"}]},
+  {"name":"calendar","csv":"d\n0000-02-29\n1900-02-29\n2000-02-29\n2020-13-01","rules":[{"kind":"date","column":"d"}]},
+  {"name":"malformed","csv":"a,b\n1,x\n2,\"oops","error":true},
+  {"name":"quote","csv":"a\na\"b","error":true},
+  {"name":"overwide","csv":"a,b\n,,","error":true},
+  {"name":"drift","csv":"a,c\n1,2","columns":["a","b"],"ops":[{"type":"removeDuplicates"}],"error":true},
+  {"name":"retired","columns":["a", "b"],"csv":"a,b\n1,2","ops":[{"type":"renameColumn","column":"a","value":"c"},{"type":"dropColumn","column":"a"}],"error":true},
+  {"name":"emptyFind","columns":["a"],"csv":"a\n1","ops":[{"type":"findReplace","column":"a","find":"","replace":"x"}],"error":true}
+]

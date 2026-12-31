@@ -1,0 +1,17 @@
+{
+  "kind":"dataprep-contract","version":1,
+  "rules":[
+    {"column":"id","kind":"present"},
+    {"column":"id","kind":"unique"},
+    {"column":"name","kind":"required"},
+    {"column":"score","kind":"number"},
+    {"column":"score","kind":"range","min":0.3,"max":9007199254740992},
+    {"column":"score","kind":"integer"},
+    {"column":"email","kind":"email"},
+    {"column":"active","kind":"boolean"},
+    {"column":"day","kind":"date"},
+    {"column":"name","kind":"allowed","values":["Ada","Lin","Unknown"]},
+    {"column":"absent","kind":"present"},
+    {"column":"absent","kind":"required"}
+  ]
+}

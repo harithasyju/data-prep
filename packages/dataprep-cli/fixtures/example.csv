@@ -1,0 +1,7 @@
+id,name,score,email,active,day,=memo
+001, ada ,9007199254740993,a@example.org,true,2024-02-29,=1+1
+001, ada ,9007199254740993,a@example.org,true,2024-02-29,=1+1
+002,NA,0.30000000000000004,no@host,FALSE,2023-02-29,-23
+003,Lin,,l@a.org,yes,2025-02-01,"line 1
+line 2"
+004, ,1e3,NA,0,NA,"a,""b"""
