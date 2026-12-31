@@ -1,0 +1,4 @@
+{
+  "datasets": ["candidate/actions/data-quality/examples/data/good.csv", "candidate/actions/data-quality/examples/data/more.csv"],
+  "contract": "policy/actions/data-quality/examples/data/contract.json"
+}

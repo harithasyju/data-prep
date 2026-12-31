@@ -107,6 +107,9 @@ def exercise(browser, origin, width):
     activate('[data-op="dropall"]')
     expect(page.locator("#repair-preview")).to_contain_text("2 → 1 rows")
     activate("#cancel-repair")
+    # The close event removes the old dialog asynchronously. Its buttons
+    # still match by ID until then, even though it is no longer open.
+    expect(page.locator("#repair-preview")).to_have_count(0)
 
     # Dropping the first column leaves a real, empty record. Download and reopen it.
     activate('[data-op="dropcol"]')

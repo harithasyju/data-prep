@@ -1,0 +1,21 @@
+name: Scheduled CSV validation
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: harithasyju/data-prep/actions/data-quality@1a02b22f307933973183434e65dd2185d891ae7c
+        with:
+          manifest: actions/data-quality/examples/pass.json
