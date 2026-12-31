@@ -7,7 +7,7 @@ export function welcome() {
         <h1>Clean your CSV.<br><em>See every change.</em></h1>
         <p>Find duplicates, fill gaps and check your data against your own rules. Preview each repair before you apply it.</p>
         <strong>Files stay in your browser · No signup</strong>
-        <button id="open-comparison" class="secondary-btn">⇄ Compare two datasets</button>
+        <div class="workspace-links"><button id="open-comparison" class="secondary-btn">⇄ Compare two datasets</button><button class="secondary-btn" id="open-sql">SQL workbench</button></div>
       </div>
       <div class="start-card">
         <button id="drop-zone" class="drop-zone" type="button">

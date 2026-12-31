@@ -241,6 +241,7 @@ function navigation() {
       <button class="side-link ${state.tab === id ? 'active' : ''}" data-${shortcut ? 'jump' : 'tab'}="${id}">
         <span>${label}${id === 'history' ? ' <small>' + state.operations.length + '</small>' : ''}</span>
       </button>`).join('')}
+    <button id="open-sql" class="side-link">SQL workbench</button>
     <button id="open-comparison" class="side-link">Compare datasets</button>
     <div class="sidebar-bottom">
       <div class="privacy-card"><strong>Local session</strong><p>Download your work before closing this tab.</p></div>
@@ -333,6 +334,19 @@ function render(searching = false) {
     })
 }
 function bind(){
+ $('#open-sql').onclick=async () => {
+   const button=$('#open-sql')
+   button.disabled=true
+   try {
+     const {openSQL}=await import('./sql/workbench.js')
+     button.disabled=false
+     if (button.isConnected) button.focus({preventScroll:true})
+     if (button.isConnected) openSQL(state.data ? {file:state.file,operations:state.operations.slice()} : null, download)
+   } catch {
+     button.disabled=false
+     notify('Could not open SQL. Check browser support and try again.',true)
+   }
+ }
  $('#open-comparison').onclick=()=>{
    clearTimeout(searchTimer)
    openComparison(state.data?state.rules:[],download,h)

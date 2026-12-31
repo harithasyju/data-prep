@@ -5,6 +5,7 @@ A **browser-local CSV cleaning workspace**. Parse CSV/TSV, understand data quali
 [Release audit, reproduction steps and remaining risks](RELEASE_AUDIT.md)
 
 ## What works
+- [Query local CSVs in the SQL workbench](SQL.md) with joins, summaries and spreadsheet-protected exports.
 - [Compare two datasets](COMPARISON.md) locally with explicit keys, schema review, quality changes and downloadable reports.
 - [Reusable pipelines, portable data contracts and downloadable quality reports](REPRODUCIBILITY.md)
 
