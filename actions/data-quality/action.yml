@@ -1,0 +1,31 @@
+name: DataPrep quality gate
+description: Validate local CSV files against a DataPrep v1 contract using Python 3.11+
+inputs:
+  datasets:
+    description: JSON array of literal workspace-relative paths. Use manifest for private paths.
+    required: false
+    default: ''
+  contract:
+    description: Workspace-relative v1 contract path
+    required: false
+    default: ''
+  report-dir:
+    description: New workspace-relative report directory (default dataprep-reports)
+    required: false
+    default: ''
+  manifest:
+    description: JSON configuration file instead of direct inputs (default dataprep.json)
+    required: false
+    default: ''
+outputs:
+  exit-code:
+    description: '0 passed, 1 validation failure, 2 input error, 3 runtime error'
+    value: ${{ steps.gate.outputs.code }}
+runs:
+  using: composite
+  steps:
+    - id: gate
+      shell: bash
+      env:
+        DATAPREP_INPUTS: ${{ toJSON(inputs) }}
+      run: python3 -I -S -B "$GITHUB_ACTION_PATH/gate.py"

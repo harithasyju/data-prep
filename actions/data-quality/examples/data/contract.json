@@ -1,0 +1,7 @@
+{"kind":"dataprep-contract","version":1,"rules":[
+  {"kind":"present","column":"id"},
+  {"kind":"required","column":"id"},
+  {"kind":"unique","column":"id"},
+  {"kind":"integer","column":"amount"},
+  {"kind":"range","column":"amount","min":0}
+]}

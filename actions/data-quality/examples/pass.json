@@ -1,0 +1,5 @@
+{
+  "datasets": ["actions/data-quality/examples/data/good.csv", "actions/data-quality/examples/data/more.csv"],
+  "contract": "actions/data-quality/examples/data/contract.json",
+  "report-dir": "demo-pass"
+}
