@@ -1,0 +1,14 @@
+{
+  "kind":"dataprep-pipeline","version":1,
+  "columns":["name","id","score","active","email","day","=memo"],
+  "operations":[
+    {"type":"trimWhitespace","column":"*"},
+    {"type":"removeDuplicates"},
+    {"type":"fillMissing","column":"name","strategy":"custom","value":"Unknown"},
+    {"type":"standardizeCase","column":"name","mode":"title"},
+    {"type":"findReplace","column":"active","find":"yes","replace":"true"},
+    {"type":"dropMissing","column":"score"},
+    {"type":"dropColumn","column":"email"},
+    {"type":"renameColumn","column":"day","value":"date"}
+  ]
+}

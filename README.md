@@ -65,3 +65,7 @@ See [Performance and reliability](PERFORMANCE.md) for browser benchmarks, cancel
 See the [UX and accessibility review](UX.md) for onboarding tasks, UI states and browser coverage.
 
 See [launch verification](LAUNCH.md) for the measurement model, public case study, SEO audit and test coverage.
+
+## Python CLI
+
+[Install the offline CLI](packages/dataprep-cli/README.md) to validate CSVs, preview pipeline results in a quality report and apply supported v1 pipelines to a separate output file.

@@ -1,0 +1,2 @@
+recursive-include fixtures *.json *.csv
+recursive-include tests *.py *.mjs

@@ -1,0 +1,440 @@
+{
+  "example": {
+    "before": {
+      "rows": 5,
+      "columns": 7,
+      "cells": 35,
+      "missing": 5,
+      "duplicates": 1,
+      "sha256": "fab01db70138415357944b66aa3cce272e784e4a4e73338fb402bdc7ec8ed8de",
+      "checks": [
+        {
+          "rule": 1,
+          "kind": "present",
+          "active": true,
+          "checked": 1,
+          "failed": 0
+        },
+        {
+          "rule": 2,
+          "kind": "unique",
+          "active": true,
+          "checked": 5,
+          "failed": 1
+        },
+        {
+          "rule": 3,
+          "kind": "required",
+          "active": true,
+          "checked": 5,
+          "failed": 2
+        },
+        {
+          "rule": 4,
+          "kind": "number",
+          "active": true,
+          "checked": 4,
+          "failed": 1
+        },
+        {
+          "rule": 5,
+          "kind": "range",
+          "active": true,
+          "checked": 4,
+          "failed": 1
+        },
+        {
+          "rule": 6,
+          "kind": "integer",
+          "active": true,
+          "checked": 4,
+          "failed": 2
+        },
+        {
+          "rule": 7,
+          "kind": "email",
+          "active": true,
+          "checked": 4,
+          "failed": 1
+        },
+        {
+          "rule": 8,
+          "kind": "boolean",
+          "active": true,
+          "checked": 5,
+          "failed": 2
+        },
+        {
+          "rule": 9,
+          "kind": "date",
+          "active": true,
+          "checked": 4,
+          "failed": 1
+        },
+        {
+          "rule": 10,
+          "kind": "allowed",
+          "active": true,
+          "checked": 3,
+          "failed": 2
+        },
+        {
+          "rule": 11,
+          "kind": "present",
+          "active": true,
+          "checked": 1,
+          "failed": 1
+        },
+        {
+          "rule": 12,
+          "kind": "required",
+          "active": false,
+          "checked": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "after": {
+      "rows": 3,
+      "columns": 6,
+      "cells": 18,
+      "missing": 1,
+      "duplicates": 0,
+      "sha256": "ff590aae3387d29c7913dc54956e7e52521b78f1f633e9f06ae189d2e6cb940b",
+      "checks": [
+        {
+          "rule": 1,
+          "kind": "present",
+          "active": true,
+          "checked": 1,
+          "failed": 0
+        },
+        {
+          "rule": 2,
+          "kind": "unique",
+          "active": true,
+          "checked": 3,
+          "failed": 0
+        },
+        {
+          "rule": 3,
+          "kind": "required",
+          "active": true,
+          "checked": 3,
+          "failed": 0
+        },
+        {
+          "rule": 4,
+          "kind": "number",
+          "active": true,
+          "checked": 3,
+          "failed": 1
+        },
+        {
+          "rule": 5,
+          "kind": "range",
+          "active": true,
+          "checked": 3,
+          "failed": 1
+        },
+        {
+          "rule": 6,
+          "kind": "integer",
+          "active": true,
+          "checked": 3,
+          "failed": 2
+        },
+        {
+          "rule": 7,
+          "kind": "email",
+          "active": false,
+          "checked": 0,
+          "failed": 0
+        },
+        {
+          "rule": 8,
+          "kind": "boolean",
+          "active": true,
+          "checked": 3,
+          "failed": 1
+        },
+        {
+          "rule": 9,
+          "kind": "date",
+          "active": false,
+          "checked": 0,
+          "failed": 0
+        },
+        {
+          "rule": 10,
+          "kind": "allowed",
+          "active": true,
+          "checked": 3,
+          "failed": 0
+        },
+        {
+          "rule": 11,
+          "kind": "present",
+          "active": true,
+          "checked": 1,
+          "failed": 1
+        },
+        {
+          "rule": 12,
+          "kind": "required",
+          "active": false,
+          "checked": 0,
+          "failed": 0
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "trimWhitespace",
+        "affected": 3,
+        "entered": 5,
+        "kept": 5
+      },
+      {
+        "type": "removeDuplicates",
+        "affected": 1,
+        "entered": 5,
+        "kept": 4
+      },
+      {
+        "type": "fillMissing",
+        "affected": 2,
+        "entered": 4,
+        "kept": 4
+      },
+      {
+        "type": "standardizeCase",
+        "affected": 1,
+        "entered": 4,
+        "kept": 4
+      },
+      {
+        "type": "findReplace",
+        "affected": 1,
+        "entered": 4,
+        "kept": 4
+      },
+      {
+        "type": "dropMissing",
+        "affected": 1,
+        "entered": 4,
+        "kept": 3
+      },
+      {
+        "type": "dropColumn",
+        "affected": 3,
+        "entered": 3,
+        "kept": 3
+      },
+      {
+        "type": "renameColumn",
+        "affected": 3,
+        "entered": 3,
+        "kept": 3
+      }
+    ],
+    "csv": "﻿id,name,score,active,date,'=memo\r\n001,Ada,9007199254740993,true,2024-02-29,'=1+1\r\n002,Unknown,0.30000000000000004,FALSE,2023-02-29,-23\r\n004,Unknown,1e3,0,NA,\"a,\"\"b\"\"\"\r\n"
+  },
+  "empties": {
+    "before": {
+      "rows": 4,
+      "columns": 2,
+      "cells": 8,
+      "missing": 4,
+      "duplicates": 1,
+      "sha256": "9facf1de669813807a46c19d1715bdce447acd649f772b306a1c6dc6e7be653e",
+      "checks": []
+    },
+    "after": {
+      "rows": 2,
+      "columns": 1,
+      "cells": 2,
+      "missing": 1,
+      "duplicates": 0,
+      "sha256": "ec6f214df1b0e1f0164fdafa7e0827a8d555b63a6119418e3fb19d9a4f1194c6",
+      "checks": []
+    },
+    "steps": [
+      {
+        "type": "dropColumn",
+        "affected": 4,
+        "entered": 4,
+        "kept": 4
+      },
+      {
+        "type": "removeDuplicates",
+        "affected": 2,
+        "entered": 4,
+        "kept": 2
+      }
+    ],
+    "csv": "﻿b\r\n\"\"\r\n2\r\n"
+  },
+  "markers": {
+    "before": {
+      "rows": 5,
+      "columns": 2,
+      "cells": 10,
+      "missing": 4,
+      "duplicates": 0,
+      "sha256": "7356df9f4cd6319025932d1d36d712b7173260b4dcbb1127f7803b90400d4651",
+      "checks": [
+        {
+          "rule": 1,
+          "kind": "unique",
+          "active": true,
+          "checked": 2,
+          "failed": 1
+        },
+        {
+          "rule": 2,
+          "kind": "required",
+          "active": true,
+          "checked": 5,
+          "failed": 3
+        }
+      ]
+    },
+    "after": {
+      "rows": 2,
+      "columns": 2,
+      "cells": 4,
+      "missing": 0,
+      "duplicates": 0,
+      "sha256": "81b830575d6abde35d71ab62f1012db9c530708e9c98e632f19a24866dbdf856",
+      "checks": [
+        {
+          "rule": 1,
+          "kind": "unique",
+          "active": true,
+          "checked": 2,
+          "failed": 1
+        },
+        {
+          "rule": 2,
+          "kind": "required",
+          "active": true,
+          "checked": 2,
+          "failed": 0
+        }
+      ]
+    },
+    "steps": [
+      {
+        "type": "dropMissing",
+        "affected": 3,
+        "entered": 5,
+        "kept": 2
+      }
+    ],
+    "csv": "﻿a,b\r\n-1,1\r\n-1,2\r\n"
+  },
+  "safety": {
+    "before": {
+      "rows": 4,
+      "columns": 2,
+      "cells": 8,
+      "missing": 0,
+      "duplicates": 0,
+      "sha256": "02ea77c3a9f16e56125220cfe16eecb1591982870d07fc566de5bf326c8a66a7",
+      "checks": []
+    },
+    "after": {
+      "rows": 4,
+      "columns": 2,
+      "cells": 8,
+      "missing": 0,
+      "duplicates": 0,
+      "sha256": "08a1de093e488817e6f2d00a40dfa868e5eaf392bfa7d5071fba31f84d7c2dbe",
+      "checks": []
+    },
+    "steps": [
+      {
+        "type": "renameColumn",
+        "affected": 4,
+        "entered": 4,
+        "kept": 4
+      }
+    ],
+    "csv": "﻿\"a;b;c\",'=flag\r\n'​=1,+4.2\r\n'＠X,-1e-2\r\n'\tbad,'  +3\r\n'@x,'＝42\r\n"
+  },
+  "tabs": {
+    "before": {
+      "rows": 2,
+      "columns": 3,
+      "cells": 6,
+      "missing": 1,
+      "duplicates": 0,
+      "sha256": "8fb9893c6e39a8b30f4b238662af4ef91e3814cc5e6ae416252862b93f8aaf4e",
+      "checks": []
+    },
+    "after": {
+      "rows": 2,
+      "columns": 3,
+      "cells": 6,
+      "missing": 1,
+      "duplicates": 0,
+      "sha256": "dbbe5a765f0a52a81cf6b0091627e4bc5be652e6d2a745796a0d0bc2be33f0e7",
+      "checks": []
+    },
+    "steps": [
+      {
+        "type": "standardizeCase",
+        "affected": 1,
+        "entered": 2,
+        "kept": 2
+      }
+    ],
+    "csv": "﻿a,a (2),Column 3\r\n1,\"hello\r\nworld\",9\r\n2,b,\r\n"
+  },
+  "precision": {
+    "before": {
+      "rows": 7,
+      "columns": 1,
+      "cells": 7,
+      "missing": 0,
+      "duplicates": 0,
+      "sha256": "a2b7a806251a3c05e55bc5c6befa39a524b38ac8e7f66e136fc312bebbae611a",
+      "checks": [
+        {
+          "rule": 1,
+          "kind": "range",
+          "active": true,
+          "checked": 7,
+          "failed": 4
+        },
+        {
+          "rule": 2,
+          "kind": "integer",
+          "active": true,
+          "checked": 7,
+          "failed": 6
+        }
+      ]
+    }
+  },
+  "calendar": {
+    "before": {
+      "rows": 4,
+      "columns": 1,
+      "cells": 4,
+      "missing": 0,
+      "duplicates": 0,
+      "sha256": "f8811a3e42b7e150205eee1da6b0d484679ab600c814cf04ff4d0b5fc4fe81d3",
+      "checks": [
+        {
+          "rule": 1,
+          "kind": "date",
+          "active": true,
+          "checked": 4,
+          "failed": 2
+        }
+      ]
+    }
+  }
+}
