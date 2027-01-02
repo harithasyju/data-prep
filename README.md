@@ -5,6 +5,7 @@ A **browser-local CSV cleaning workspace**. Parse CSV/TSV, understand data quali
 [Release audit, reproduction steps and remaining risks](RELEASE_AUDIT.md)
 
 ## What works
+- [Build and replay local workflows](WORKFLOWS.md) with ordered cleaning steps, contract checks and protected exports.
 - [Convert Excel, JSON, JSONL and Parquet locally](INTERCHANGE.md) or preview a cleaned copy before exporting.
 - [Query local CSVs in the SQL workbench](SQL.md) with joins, summaries and spreadsheet-protected exports.
 - [Compare two datasets](COMPARISON.md) locally with explicit keys, schema review, quality changes and downloadable reports.

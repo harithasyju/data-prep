@@ -1,6 +1,6 @@
 import { check, decode, encode, shape, validate } from './table.js'
 // Parse strings with the platform decoder. Keep number tokens verbatim, including inside nested JSON.
-function parse(s) {
+export function parse(s) {
   let i = 0,
     nodes = 0
   const ws = () => {

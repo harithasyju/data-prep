@@ -1,0 +1,12 @@
+{
+ "kind":"dataprep-workflow","version":1,
+ "schema":[{"name":"id","inferred":"number"},{"name":"label","inferred":"text"}],
+ "steps":[
+ {"id":"source","kind":"import","after":null,"params":{"format":"csv"}},
+ {"id":"baseline","kind":"profile","after":"source","params":{}},
+ {"id":"trim","kind":"clean","after":"baseline","params":{"type":"trimWhitespace","column":"label"}},
+ {"id":"distinct","kind":"clean","after":"trim","params":{"type":"removeDuplicates"}},
+ {"id":"gate","kind":"validate","after":"distinct","params":{"kind":"dataprep-contract","version":1,"rules":[{"column":"id","kind":"unique"},{"column":"label","kind":"required"}]}},
+ {"id":"output","kind":"export","after":"gate","params":{"format":"csv"}}
+ ]
+}

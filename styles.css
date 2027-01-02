@@ -199,3 +199,15 @@ dialog.comparison{width:min(96vw,1040px);height:92dvh;max-height:94dvh}
 .format-dialog section+section{margin-top:14px}
 .format-dialog td,.format-dialog th{white-space:pre;max-width:none}
 .format-dialog button{overflow-wrap:anywhere}
+.flow fieldset{min-width:0;border:0;padding:0}
+.flow legend{font-size:19px;font-weight:700}
+.flow input[type=checkbox]{display:inline;width:auto}
+.flow input,.flow select{min-width:0;max-width:100%}
+.flow :is(pre,p,h4,li){overflow-wrap:anywhere;white-space:pre-wrap}
+.flow ol{padding-left:26px}
+.flow li{background:white;border:1px solid var(--edge);padding:14px;border-radius:12px;margin:10px 0}
+.flow h4{font-size:15px;margin:4px 0}
+.flow h3{margin:18px 0 8px}
+.flow .sql-actions label{flex-basis:180px}
+.flow .sql-status{flex-shrink:0;max-height:25vh;overflow:auto;overflow-wrap:anywhere}
+.flow #wf-result{margin-top:18px}

@@ -242,6 +242,7 @@ function navigation() {
         <span>${label}${id === 'history' ? ' <small>' + state.operations.length + '</small>' : ''}</span>
       </button>`).join('')}
     <button id="open-sql" class="side-link">SQL workbench</button>
+    <button id="open-workflow" class="side-link">Workflows</button>
     <button id="open-formats" class="side-link">Data formats</button>
     <button id="open-comparison" class="side-link">Compare datasets</button>
     <div class="sidebar-bottom">
@@ -334,7 +335,15 @@ function render(searching = false) {
       notify(error.message + ' Select the view to retry.', true)
     })
 }
+async function launchWorkflow(file){
+ try{
+   const {openWorkflow}=await import('./workflows/ui.js')
+   $('#open-workflow')?.focus()
+   openWorkflow(download,file)
+ }catch{notify('Could not open workflows. Try again.',true)}
+}
 function bind(){
+ $('#open-workflow').onclick=()=>launchWorkflow()
  $('#open-formats').onclick=async e=>{
    const button=e.currentTarget
    try{
@@ -347,7 +356,7 @@ function bind(){
          const {openSQL}=await import('./sql/workbench.js')
          openSQL(snapshot,download,file)
        }catch{ notify('Could not open SQL. Try again.',true) }
-     })
+     },launchWorkflow)
    }catch{notify('Could not open formats. Try again.',true)}
  }
  $('#open-sql').onclick=async () => {

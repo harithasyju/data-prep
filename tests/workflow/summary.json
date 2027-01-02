@@ -1,0 +1,76 @@
+{
+  "kind": "dataprep-run",
+  "version": 1,
+  "limits": {
+    "bytes": 5000000,
+    "rows": 20000,
+    "fields": 100,
+    "cells": 200000,
+    "steps": 24,
+    "rules": 100,
+    "definitionBytes": 65536,
+    "outputBytes": 15000000
+  },
+  "stages": [
+    {
+      "id": "source",
+      "kind": "import",
+      "before": 3,
+      "after": 3
+    },
+    {
+      "id": "baseline",
+      "kind": "profile",
+      "before": 3,
+      "missingCells": 0,
+      "duplicateRows": 0,
+      "cells": 6,
+      "after": 3
+    },
+    {
+      "id": "trim",
+      "kind": "clean",
+      "before": 3,
+      "operation": "trimWhitespace",
+      "affected": 1,
+      "after": 3
+    },
+    {
+      "id": "distinct",
+      "kind": "clean",
+      "before": 3,
+      "operation": "removeDuplicates",
+      "affected": 1,
+      "after": 2
+    },
+    {
+      "id": "gate",
+      "kind": "validate",
+      "before": 2,
+      "rules": [
+        {
+          "kind": "unique",
+          "failed": 0,
+          "checked": 2
+        },
+        {
+          "kind": "required",
+          "failed": 0,
+          "checked": 2
+        }
+      ],
+      "after": 2
+    },
+    {
+      "id": "output",
+      "kind": "export",
+      "before": 2,
+      "bytes": 49,
+      "after": 2
+    }
+  ],
+  "definition": "3bf70a5a5da465402ecdd2de787c4e88efb18591dcd30073da0bc8d5660ea304",
+  "input": "398df7a8725d4f890d4c9564cac476b5510e0f788e414f47914cee512cbb7bd2",
+  "output": "42b735b8c2b876d9a4b16678f3ddc9875d459a0dfb2a15cd81bd7d501086a45f",
+  "csv": "27f3f55faa31aa9563703fbf8cddf75fa2fbdb882f5d30b78adc8713e8fcc579"
+}
