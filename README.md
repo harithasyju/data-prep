@@ -3,6 +3,7 @@
 A **browser-local CSV cleaning workspace**. Parse CSV/TSV, understand data quality, apply transformations, undo/redo, export CSV, and reuse cleaning recipes in a polished responsive interface.
 
 [Release audit, reproduction steps and remaining risks](RELEASE_AUDIT.md)
+[Reliability review, compatibility checks and release gates](RELIABILITY.md)
 
 ## What works
 - [Build and replay local workflows](WORKFLOWS.md) with ordered cleaning steps, contract checks and protected exports.

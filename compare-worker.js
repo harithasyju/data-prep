@@ -1,3 +1,4 @@
+import { parseConfig } from './engine/config.js'
 import {
   parseCSV,
   readContract,
@@ -43,7 +44,7 @@ self.onmessage = async ({ data: m }) => {
         rules = m.rules
         if (m.contract) {
           try {
-            rules = readContract(JSON.parse(await read(m.contract))).rules
+            rules = readContract(await parseConfig(await read(m.contract))).rules
           } catch {
             throw new Error(
               'Choose a valid DataPrep contract v1 (up to 15 MiB).',

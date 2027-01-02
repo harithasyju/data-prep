@@ -1,0 +1,64 @@
+name: Release verification
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - run: npm run build && npm test
+  browser:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
+    env:
+      DATAPREP_BROWSER: ${{ matrix.engine }}
+      DATAPREP_BUNDLED: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '24'
+      - run: |
+          npm run build
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps "$DATAPREP_BROWSER"
+      - name: Check local file transport
+        run: python scripts/worker_probe.py
+      - name: Integrated release journey
+        run: python scripts/check_browser.py release_smoke
+      - name: Workflow replay
+        if: ${{ !cancelled() }}
+        run: python scripts/check_browser.py workflow_smoke
+      - name: Large input and worker recovery
+        if: ${{ !cancelled() }}
+        run: python scripts/check_browser.py reliability_smoke
+      - name: Install axe
+        if: matrix.engine == 'chromium'
+        run: npm install --prefix "$RUNNER_TEMP/accessibility" --ignore-scripts axe-core@4.14.1
+      - name: Full Chromium regression and accessibility
+        if: matrix.engine == 'chromium'
+        run: |
+          export AXE_PATH="$RUNNER_TEMP/accessibility/node_modules/axe-core/axe.min.js"
+          for suite in smoke ux_smoke launch_smoke compare_smoke formats_smoke sql_smoke workflow_smoke; do
+            python scripts/check_browser.py "$suite"
+          done

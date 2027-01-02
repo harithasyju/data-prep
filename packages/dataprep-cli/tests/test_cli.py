@@ -291,3 +291,22 @@ class CLI(unittest.TestCase):
             ["dataprep", "report", str(self.src)], check=True, capture_output=True
         )
         self.assertEqual(json.loads(result.stdout)["before"]["rows"], 2)
+
+    def test_report_v1_golden(self) -> None:
+        result = subprocess.run(
+            [
+                "dataprep",
+                "report",
+                str(FIX / "example.csv"),
+                "--contract",
+                str(FIX / "contract.json"),
+                "--pipeline",
+                str(FIX / "pipeline.json"),
+            ],
+            check=True,
+            capture_output=True,
+        )
+        self.assertEqual(
+            json.loads(result.stdout),
+            json.loads((FIX / "cli-report.json").read_bytes()),
+        )
