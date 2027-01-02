@@ -1,6 +1,7 @@
 """Local integration with the real workflow worker. No production requests."""
 
 import json
+import re
 import os
 import threading
 from functools import partial
@@ -28,7 +29,7 @@ def exercise(browser, origin, width):
         else:
             route.abort()
 
-    page.route("**/*", intercept)
+    page.route(re.compile(r"^https?://"), intercept)
     page.goto(origin)
     if os.environ.get("AXE_PATH"):
         page.add_script_tag(path=os.environ["AXE_PATH"])

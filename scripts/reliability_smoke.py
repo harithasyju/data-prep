@@ -1,5 +1,6 @@
 """Cancellation and replay with real module workers and local-only fixtures."""
 import json
+import re
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -30,7 +31,7 @@ def smoke(page, origin):
         return item.value.path().read_bytes()
 
     page.set_default_timeout(15000)
-    page.route('**/*', route_request)
+    page.route(re.compile(r"^https?://"), route_request)
     page.goto(origin)
     fixture = b'id,name,amount\n' + b''.join(
         f'{i}, SECRET ,=2+2\n'.encode() for i in range(100000))

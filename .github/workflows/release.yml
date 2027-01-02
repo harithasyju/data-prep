@@ -42,6 +42,8 @@ jobs:
           npm run build
           python -m pip install playwright==1.62.0
           python -m playwright install --with-deps "$DATAPREP_BROWSER"
+      - name: Check local file transport
+        run: python scripts/worker_probe.py
       - name: Integrated release journey
         run: python scripts/check_browser.py release_smoke
       - name: Workflow replay
