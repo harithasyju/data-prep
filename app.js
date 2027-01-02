@@ -78,7 +78,7 @@ async function handleFile(file, source = 'file') {
     destination = '.workspace-main h1'
     render()
     track('datasets_opened')
-    trackProductEvent(source === 'sample' ? 'sample_opened' : 'csv_opened')
+    if(source !== 'conversion') trackProductEvent(source === 'sample' ? 'sample_opened' : 'csv_opened')
     notify(count(data.rowCount) + (data.rowCount === 1 ? ' row' : ' rows') + ' loaded successfully')
   } catch (error) {
     if (error.name !== 'AbortError') trackProductEvent('import_failed')
@@ -242,6 +242,7 @@ function navigation() {
         <span>${label}${id === 'history' ? ' <small>' + state.operations.length + '</small>' : ''}</span>
       </button>`).join('')}
     <button id="open-sql" class="side-link">SQL workbench</button>
+    <button id="open-formats" class="side-link">Data formats</button>
     <button id="open-comparison" class="side-link">Compare datasets</button>
     <div class="sidebar-bottom">
       <div class="privacy-card"><strong>Local session</strong><p>Download your work before closing this tab.</p></div>
@@ -334,6 +335,21 @@ function render(searching = false) {
     })
 }
 function bind(){
+ $('#open-formats').onclick=async e=>{
+   const button=e.currentTarget
+   try{
+     const {openFormats}=await import('./formats/ui.js')
+     if(!button.isConnected)return
+     button.focus()
+     const snapshot=state.data?{file:state.file,operations:state.operations.slice()}:null
+     openFormats(snapshot,download,file=>handleFile(file,'conversion'),async file=>{
+       try{
+         const {openSQL}=await import('./sql/workbench.js')
+         openSQL(snapshot,download,file)
+       }catch{ notify('Could not open SQL. Try again.',true) }
+     })
+   }catch{notify('Could not open formats. Try again.',true)}
+ }
  $('#open-sql').onclick=async () => {
    const button=$('#open-sql')
    button.disabled=true
