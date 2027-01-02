@@ -1,0 +1,33 @@
+DataPrep Studio | Quality report v1
+Self-generated processing evidence. Not an independent certification or proof of accuracy.
+Headers, filenames, examples, parameters and cell values omitted. Rule numbers follow the current contract in both snapshots.
+Missing includes blank, NA, N/A, null and undefined after trimming, ignoring case. Exact repeats exclude the first occurrence.
+SHA-256 uses UTF-8 compact JSON of parsed objects, not uploaded or exported file bytes.
+
+BEFORE
+Rows 2 | Columns 2
+Populated cells 3 / 4 | Missing 1 / 4
+Distinct rows 2 / 2 | Duplicate rows 0 / 2
+Dataset SHA-256 c6f625444613e8f3696e02747d3da738c99acc9e7b62d7c818982b5316f40d21
+Validation rules (1)
+#1 Required (column 2) | 1 failed / 2 checked
+Observations (may overlap, not validation failures)
+Missing markers 1 / 4 total cells
+
+AFTER
+Rows 2 | Columns 2
+Populated cells 3 / 4 | Missing 1 / 4
+Distinct rows 2 / 2 | Duplicate rows 0 / 2
+Dataset SHA-256 c6f625444613e8f3696e02747d3da738c99acc9e7b62d7c818982b5316f40d21
+Validation rules (1)
+#1 Required (column 2) | 1 failed / 2 checked
+Observations (may overlap, not validation failures)
+Missing markers 1 / 4 total cells
+
+APPROVED HISTORY
+Record counts refer to each step and can overlap. Header changes affect all rows.
+No transformations
+
+Contract SHA-256 cf761bdc611324063cc1f04cdf2def2344eed4c90b02ee6def57c4c27ddb9432
+Operations SHA-256 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+Warnings: deleting data can conceal failures. Replacements can overwrite information. Inactive rules provide no assurance. Hashes and aggregates can still be sensitive.

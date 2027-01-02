@@ -1,0 +1,243 @@
+{
+  "kind": "dataprep-cli-quality",
+  "version": 1,
+  "before": {
+    "rows": 5,
+    "columns": 7,
+    "cells": 35,
+    "missing": 5,
+    "duplicates": 1,
+    "sha256": "fab01db70138415357944b66aa3cce272e784e4a4e73338fb402bdc7ec8ed8de",
+    "checks": [
+      {
+        "rule": 1,
+        "kind": "present",
+        "active": true,
+        "checked": 1,
+        "failed": 0
+      },
+      {
+        "rule": 2,
+        "kind": "unique",
+        "active": true,
+        "checked": 5,
+        "failed": 1
+      },
+      {
+        "rule": 3,
+        "kind": "required",
+        "active": true,
+        "checked": 5,
+        "failed": 2
+      },
+      {
+        "rule": 4,
+        "kind": "number",
+        "active": true,
+        "checked": 4,
+        "failed": 1
+      },
+      {
+        "rule": 5,
+        "kind": "range",
+        "active": true,
+        "checked": 4,
+        "failed": 1
+      },
+      {
+        "rule": 6,
+        "kind": "integer",
+        "active": true,
+        "checked": 4,
+        "failed": 2
+      },
+      {
+        "rule": 7,
+        "kind": "email",
+        "active": true,
+        "checked": 4,
+        "failed": 1
+      },
+      {
+        "rule": 8,
+        "kind": "boolean",
+        "active": true,
+        "checked": 5,
+        "failed": 2
+      },
+      {
+        "rule": 9,
+        "kind": "date",
+        "active": true,
+        "checked": 4,
+        "failed": 1
+      },
+      {
+        "rule": 10,
+        "kind": "allowed",
+        "active": true,
+        "checked": 3,
+        "failed": 2
+      },
+      {
+        "rule": 11,
+        "kind": "present",
+        "active": true,
+        "checked": 1,
+        "failed": 1
+      },
+      {
+        "rule": 12,
+        "kind": "required",
+        "active": false,
+        "checked": 0,
+        "failed": 0
+      }
+    ]
+  },
+  "evidence": "Self-generated processing evidence. Accuracy is not certified.",
+  "after": {
+    "rows": 3,
+    "columns": 6,
+    "cells": 18,
+    "missing": 1,
+    "duplicates": 0,
+    "sha256": "ff590aae3387d29c7913dc54956e7e52521b78f1f633e9f06ae189d2e6cb940b",
+    "checks": [
+      {
+        "rule": 1,
+        "kind": "present",
+        "active": true,
+        "checked": 1,
+        "failed": 0
+      },
+      {
+        "rule": 2,
+        "kind": "unique",
+        "active": true,
+        "checked": 3,
+        "failed": 0
+      },
+      {
+        "rule": 3,
+        "kind": "required",
+        "active": true,
+        "checked": 3,
+        "failed": 0
+      },
+      {
+        "rule": 4,
+        "kind": "number",
+        "active": true,
+        "checked": 3,
+        "failed": 1
+      },
+      {
+        "rule": 5,
+        "kind": "range",
+        "active": true,
+        "checked": 3,
+        "failed": 1
+      },
+      {
+        "rule": 6,
+        "kind": "integer",
+        "active": true,
+        "checked": 3,
+        "failed": 2
+      },
+      {
+        "rule": 7,
+        "kind": "email",
+        "active": false,
+        "checked": 0,
+        "failed": 0
+      },
+      {
+        "rule": 8,
+        "kind": "boolean",
+        "active": true,
+        "checked": 3,
+        "failed": 1
+      },
+      {
+        "rule": 9,
+        "kind": "date",
+        "active": false,
+        "checked": 0,
+        "failed": 0
+      },
+      {
+        "rule": 10,
+        "kind": "allowed",
+        "active": true,
+        "checked": 3,
+        "failed": 0
+      },
+      {
+        "rule": 11,
+        "kind": "present",
+        "active": true,
+        "checked": 1,
+        "failed": 1
+      },
+      {
+        "rule": 12,
+        "kind": "required",
+        "active": false,
+        "checked": 0,
+        "failed": 0
+      }
+    ]
+  },
+  "steps": [
+    {
+      "type": "trimWhitespace",
+      "affected": 3,
+      "entered": 5,
+      "kept": 5
+    },
+    {
+      "type": "removeDuplicates",
+      "affected": 1,
+      "entered": 5,
+      "kept": 4
+    },
+    {
+      "type": "fillMissing",
+      "affected": 2,
+      "entered": 4,
+      "kept": 4
+    },
+    {
+      "type": "standardizeCase",
+      "affected": 1,
+      "entered": 4,
+      "kept": 4
+    },
+    {
+      "type": "findReplace",
+      "affected": 1,
+      "entered": 4,
+      "kept": 4
+    },
+    {
+      "type": "dropMissing",
+      "affected": 1,
+      "entered": 4,
+      "kept": 3
+    },
+    {
+      "type": "dropColumn",
+      "affected": 3,
+      "entered": 3,
+      "kept": 3
+    },
+    {
+      "type": "renameColumn",
+      "affected": 3,
+      "entered": 3,
+      "kept": 3
+    }
+  ]
+}

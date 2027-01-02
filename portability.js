@@ -1,3 +1,4 @@
+import { parseConfig } from './engine/config.js'
 import { trackProductEvent } from './telemetry.js'
 import {processLocal} from './jobs.js'
 import {
@@ -40,7 +41,7 @@ function importFile(state, readText, apply, notify) {
     try {
       if (file.size > 15 * 1024 * 1024)
         throw new Error('Maximum JSON size is 15 MiB.')
-      const doc = JSON.parse(await readText(file))
+      const doc = await parseConfig(await readText(file))
       if (target !== state.data || rules !== state.rules)
         throw new Error('Data or rules changed. Import again.')
       await apply(doc)

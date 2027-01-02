@@ -1,3 +1,4 @@
+import { parseConfig } from './engine/config.js'
 import {welcome as landing} from './onboarding.js'
 import {processLocal,dispose,cancelPending} from './jobs.js'
 import {openComparison} from './comparison-ui.js'
@@ -188,9 +189,12 @@ async function exportClean(spreadsheetSafe = true) {
   }
 }
 function exportRecipe() {
+  const body = JSON.stringify({ version: 1, operations: state.operations }, null, 2)
+  if ((state.operations.length > 100 || new Blob([body]).size > 15 * 1024 * 1024) &&
+      !confirm('This history exceeds the recipe import limits (100 steps or 15 MiB). Download as a non-replayable archive?')) return
   download(
     'dataprep-recipe.json',
-    JSON.stringify({ version: 1, operations: state.operations }, null, 2),
+    body,
     'application/json',
   )
   notify('Recipe download requested')
@@ -200,9 +204,9 @@ async function importRecipe(file) {
   try {
     if (file.size > 15 * 1024 * 1024)
       throw new Error('Maximum recipe size is 15 MB.')
-    const text = await readText(file)
+    const recipe = await parseConfig(await readText(file))
     if (target !== state.data) throw new Error('Dataset changed. Please retry.')
-    await reviewRecipe(state, JSON.parse(text), commitRecipe, notify)
+    await reviewRecipe(state, recipe, commitRecipe, notify)
   } catch (error) {
     notify(
       error instanceof SyntaxError ? 'Invalid recipe JSON.' : error.message,
