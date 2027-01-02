@@ -192,3 +192,10 @@ dialog.comparison{width:min(96vw,1040px);height:92dvh;max-height:94dvh}
   .sql-actions{gap:6px}
   .workspace-links .secondary-btn{font-size:12px;padding-inline:9px}
 }
+.format-dialog fieldset{min-width:0;border:0;padding:0}
+.format-dialog input[type=checkbox]{display:inline;width:auto}
+.format-dialog input[type=file]{min-width:0;max-width:100%}
+.format-dialog h3{margin:12px 0}
+.format-dialog section+section{margin-top:14px}
+.format-dialog td,.format-dialog th{white-space:pre;max-width:none}
+.format-dialog button{overflow-wrap:anywhere}

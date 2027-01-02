@@ -39,7 +39,7 @@ function element(tag, text) {
   return node
 }
 
-export function openSQL(snapshot, download) {
+export function openSQL(snapshot, download, converted) {
   const dialog = document.createElement('dialog')
   dialog.className = 'sql-dialog'
   dialog.setAttribute('aria-labelledby', 'sql-title')
@@ -329,4 +329,5 @@ export function openSQL(snapshot, download) {
   controls()
   document.body.append(dialog)
   dialog.showModal()
+  if (converted) add({ file: converted })
 }
