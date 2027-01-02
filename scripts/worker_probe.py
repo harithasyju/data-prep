@@ -32,18 +32,19 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as pw:
     ) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         browser = launch(pw)
+        origin = f"http://127.0.0.1:{server.server_port}"
+        blocked = []
+
+        def route(r):
+            if r.request.url.startswith(origin + "/"):
+                r.continue_()
+            else:
+                blocked.append(r.request.url.startswith("blob:"))
+                r.abort()
+
         for intercept in (False, True):
             page = browser.new_page()
-            origin = f"http://127.0.0.1:{server.server_port}"
-            blocked = []
-
-            def route(r, origin=origin, blocked=blocked):
-                if r.request.url.startswith(origin + "/"):
-                    r.continue_()
-                else:
-                    blocked.append(r.request.url.startswith("blob:"))
-                    r.abort()
-
+            blocked.clear()
             if intercept:
                 page.route("**/*", route)
             page.goto(origin)
