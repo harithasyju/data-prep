@@ -1,4 +1,4 @@
-export function openFormats(snapshot, download, clean, sql) {
+export function openFormats(snapshot, download, clean, sql, workflow) {
   const dialog = document.createElement('dialog')
   dialog.className = 'sql-dialog format-dialog'
   dialog.setAttribute('aria-labelledby', 'format-title')
@@ -20,7 +20,7 @@ export function openFormats(snapshot, download, clean, sql) {
 <div class="sql-actions"><button id="fmt-save" class="primary-btn">Download copy</button></div>
 <h3>Use as text</h3>
 <label><input id="fmt-agree" type="checkbox"> Convert values to text and nested data to JSON. Missing, null and empty become blank. SQL treats blanks as NULL and may rename duplicate headers. Cleaning starts a new history.</label>
-<div class="sql-actions"><button id="fmt-clean" class="secondary-btn">Open in cleaning</button><button id="fmt-sql" class="secondary-btn">Open in SQL</button></div></section></div>`
+<div class="sql-actions"><button id="fmt-clean" class="secondary-btn">Open in cleaning</button><button id="fmt-sql" class="secondary-btn">Open in SQL</button><button id="fmt-workflow" class="secondary-btn">Open in workflows</button></div></section></div>`
   const $ = (id) => dialog.querySelector('#fmt-' + id)
   let worker,
     timer,
@@ -37,7 +37,10 @@ export function openFormats(snapshot, download, clean, sql) {
       'output',
     ])
       $(id).disabled = busy
-    $('sql').disabled = $('clean').disabled = busy || !$('agree').checked
+    $('workflow').disabled =
+      $('sql').disabled =
+      $('clean').disabled =
+        busy || !$('agree').checked
     $('cancel').hidden = !busy
     $('preview').hidden = !ready
   }
@@ -126,9 +129,13 @@ export function openFormats(snapshot, download, clean, sql) {
               $('status').textContent = 'Download requested.'
             } else {
               dialog.close()
-              await (target === 'sql' ? sql : clean)(
-                new File([data.bytes], 'converted.csv'),
-              )
+              await (
+                target === 'sql'
+                  ? sql
+                  : target === 'workflow'
+                    ? workflow
+                    : clean
+              )(new File([data.bytes], 'converted.csv'))
             }
           } catch {
             $('status').textContent = 'Could not start transfer.'
@@ -161,7 +168,7 @@ export function openFormats(snapshot, download, clean, sql) {
   $('agree').onchange = controls
   $('save').onclick = () =>
     run({ action: 'export', format: $('output').value }, 'export')
-  for (const id of ['clean', 'sql'])
+  for (const id of ['clean', 'sql', 'workflow'])
     $(id).onclick = () => run({ action: 'bridge' }, id)
   $('cancel').onclick = () => stop('Cancelled. Select a source to retry.')
   $('close').onclick = () => dialog.close()
