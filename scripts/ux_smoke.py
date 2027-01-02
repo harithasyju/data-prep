@@ -5,13 +5,13 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from playwright.sync_api import sync_playwright, expect
-from smoke_browser import launch
+from smoke_browser import HTTP_REQUESTS, launch
 
 
 def exercise(browser, origin, width):
     page = browser.new_page(viewport={"width": width, "height": 800}, reduced_motion="reduce")
     page.set_default_timeout(5000)
-    page.route("**/*", lambda r: r.fulfill(status=204) if r.request.url == origin + "/api/events"
+    page.route(HTTP_REQUESTS, lambda r: r.fulfill(status=204) if r.request.url == origin + "/api/events"
                else r.continue_() if r.request.url.startswith(origin + "/") else r.abort())
     page.goto(origin)
     axe = os.environ.get("AXE_PATH")

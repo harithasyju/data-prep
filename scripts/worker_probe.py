@@ -37,7 +37,7 @@ with tempfile.TemporaryDirectory() as root, sync_playwright() as pw:
             origin = f"http://127.0.0.1:{server.server_port}"
             blocked = []
 
-            def route(r):
+            def route(r, origin=origin, blocked=blocked):
                 if r.request.url.startswith(origin + "/"):
                     r.continue_()
                 else:

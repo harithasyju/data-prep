@@ -1,7 +1,11 @@
 """Select an installed Playwright browser explicitly, without fallback."""
 
 import os
+import re
 import shutil
+
+# WebKit routes local Blob reads too. Intercepting those breaks worker File access.
+HTTP_REQUESTS = re.compile(r"^https?://")
 
 
 def launch(pw):

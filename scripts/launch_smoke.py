@@ -5,7 +5,7 @@ from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from playwright.sync_api import sync_playwright, expect
-from smoke_browser import launch
+from smoke_browser import HTTP_REQUESTS, launch
 
 
 def verify(browser, origin):
@@ -27,7 +27,7 @@ def verify(browser, origin):
         else:
             route.abort()
 
-    page.route("**/*", intercept)
+    page.route(HTTP_REQUESTS, intercept)
     for width in (1280, 320):
         page.set_viewport_size({"width": width, "height": 800})
         for slug in ("case-study", "tools/csv-cleaner", "tools/csv-missing-values",

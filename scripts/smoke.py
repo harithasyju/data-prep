@@ -4,7 +4,7 @@ import json
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
-from smoke_browser import launch
+from smoke_browser import HTTP_REQUESTS, launch
 from playwright.sync_api import sync_playwright, expect
 
 
@@ -22,7 +22,7 @@ def smoke(page, origin):
         else:
             route.abort()
 
-    page.route("**/*", intercept)
+    page.route(HTTP_REQUESTS, intercept)
     page.set_default_timeout(5000)
     page.goto(origin)
     page.click("#sample-btn")
@@ -165,6 +165,24 @@ def smoke(page, origin):
     expect(page.locator(".history-step")).to_have_count(2)
     assert download() == "name,n\r\nAda,2\r\n"
     assert all(list(payload) == ["event"] for payload in events)
+    # The history already contains two approved operations. A further 99
+    # permitted edits must trigger an archive warning without truncating it.
+    edits = [{"type":"standardizeCase","column":"name","mode":"upper"}] * 99
+    page.set_input_files("#recipe-input", {
+        "name":"long.json","mimeType":"application/json",
+        "buffer":json.dumps({"version":1,"operations":edits}).encode(),
+    })
+    page.click("#approve-repair")
+    expect(page.locator(".history-step")).to_have_count(101)
+    warnings = []
+    def approve_archive(dialog):
+        warnings.append(dialog.message)
+        dialog.accept()
+
+    page.once("dialog", approve_archive)
+    archive = json.loads(artifact("#export-recipe"))
+    assert len(archive["operations"]) == 101
+    assert len(warnings) == 1 and "non-replayable" in warnings[0]
     assert not errors, errors
 
 

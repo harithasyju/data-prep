@@ -1,7 +1,6 @@
 """Local integration with the real workflow worker. No production requests."""
 
 import json
-import re
 import os
 import threading
 from functools import partial
@@ -9,7 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from smoke_browser import launch
+from smoke_browser import HTTP_REQUESTS, launch
 
 
 def exercise(browser, origin, width):
@@ -29,7 +28,7 @@ def exercise(browser, origin, width):
         else:
             route.abort()
 
-    page.route(re.compile(r"^https?://"), intercept)
+    page.route(HTTP_REQUESTS, intercept)
     page.goto(origin)
     if os.environ.get("AXE_PATH"):
         page.add_script_tag(path=os.environ["AXE_PATH"])

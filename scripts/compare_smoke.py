@@ -3,7 +3,7 @@ import json
 import threading
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from smoke_browser import launch
+from smoke_browser import HTTP_REQUESTS, launch
 from playwright.sync_api import sync_playwright, expect
 
 
@@ -30,7 +30,7 @@ def smoke(page, origin):
             page.click(f'[data-format="{fmt}"]')
         return result.value.path().read_bytes().decode("utf-8-sig")
 
-    page.route("**/*", intercept)
+    page.route(HTTP_REQUESTS, intercept)
     page.set_default_timeout(5000)
     page.goto(origin)
     page.click("#open-comparison")
