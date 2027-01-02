@@ -62,3 +62,22 @@ test('shipped format bundles match reviewed pins', () => {
     )
   }
 })
+
+test('workbook archive rejects excessive entry counts and declared expansion', async () => {
+  const { zipSync } = await import('../formats/vendor/excel.js')
+  const { workbook } = await import('../formats/excel.js')
+  const parts = Object.fromEntries(
+    Array.from({ length: 501 }, (_, i) => ['part' + i, new Uint8Array()]),
+  )
+  assert.throws(() => workbook(zipSync(parts)), /500 entries/)
+  // Synthetic central directory declares 16,000,001 bytes without inflating a large fixture.
+  const bytes = zipSync(
+    { 'xl/workbook.xml': new Uint8Array(17000) },
+    { level: 0 },
+  )
+  const view = new DataView(bytes.buffer, bytes.byteOffset)
+  const directory = view.getUint32(bytes.length - 6, true)
+  view.setUint16(directory + 10, 8, true)
+  view.setUint32(directory + 24, 16000001, true)
+  assert.throws(() => workbook(bytes), /16 MB expanded/)
+})

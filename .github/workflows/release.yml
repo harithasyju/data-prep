@@ -42,9 +42,14 @@ jobs:
           npm run build
           python -m pip install playwright==1.62.0
           python -m playwright install --with-deps "$DATAPREP_BROWSER"
-      - name: Verify journeys and worker recovery
-        run: |
-          python scripts/check_browser.py release_smoke workflow_smoke reliability_smoke
+      - name: Integrated release journey
+        run: python scripts/check_browser.py release_smoke
+      - name: Workflow replay
+        if: ${{ !cancelled() }}
+        run: python scripts/check_browser.py workflow_smoke
+      - name: Large input and worker recovery
+        if: ${{ !cancelled() }}
+        run: python scripts/check_browser.py reliability_smoke
       - name: Install axe
         if: matrix.engine == 'chromium'
         run: npm install --prefix "$RUNNER_TEMP/accessibility" --ignore-scripts axe-core@4.14.1

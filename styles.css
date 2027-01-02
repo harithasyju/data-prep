@@ -211,3 +211,8 @@ dialog.comparison{width:min(96vw,1040px);height:92dvh;max-height:94dvh}
 .flow .sql-actions label{flex-basis:180px}
 .flow .sql-status{flex-shrink:0;max-height:25vh;overflow:auto;overflow-wrap:anywhere}
 .flow #wf-result{margin-top:18px}
+/* Wrapped tool links share one block margin, leaving room for sample onboarding. */
+@media(max-width:850px){
+  .pitch .workspace-links{margin-top:14px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pitch .workspace-links button{margin:0;padding:7px;white-space:normal;min-height:44px}
+}

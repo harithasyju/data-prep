@@ -53,6 +53,14 @@ def exercise(browser, origin, width):
         "json",
         b'[{"id":9007199254740993,"label":" Alice"},{"id":2,"label":"=SECRET"}]',
     )
+    # Wait for the worker response, distinguishing parse failure from worker startup.
+    page.wait_for_function(
+        "document.querySelector('#fmt-status').textContent !== 'Processing locally…'"
+    )
+    status = page.locator("#fmt-status").inner_text()
+    assert not status.startswith("Worker unavailable")
+    assert not status.startswith("Could not process")
+    expect(page.locator("#fmt-preview")).to_be_visible()
     page.select_option("#fmt-output", "xlsx")
     workbook = download("#fmt-save")
     upload("#fmt-file", "xlsx", workbook)
