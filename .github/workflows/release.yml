@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24'
       - run: npm run build && npm test
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: '24'
       - run: |
@@ -44,14 +44,14 @@ jobs:
           python -m playwright install --with-deps "$DATAPREP_BROWSER"
       - name: Verify journeys and worker recovery
         run: |
-          python scripts/release_smoke.py
-          python scripts/workflow_smoke.py
-          python scripts/reliability_smoke.py
+          python scripts/check_browser.py release_smoke workflow_smoke reliability_smoke
+      - name: Install axe
+        if: matrix.engine == 'chromium'
+        run: npm install --prefix "$RUNNER_TEMP/accessibility" --ignore-scripts axe-core@4.14.1
       - name: Full Chromium regression and accessibility
         if: matrix.engine == 'chromium'
         run: |
-          npm install --prefix "$RUNNER_TEMP/accessibility" --ignore-scripts axe-core@4.14.1
           export AXE_PATH="$RUNNER_TEMP/accessibility/node_modules/axe-core/axe.min.js"
           for suite in smoke ux_smoke launch_smoke compare_smoke formats_smoke sql_smoke workflow_smoke; do
-            python "scripts/$suite.py"
+            python scripts/check_browser.py "$suite"
           done

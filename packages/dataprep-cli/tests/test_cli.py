@@ -307,5 +307,6 @@ class CLI(unittest.TestCase):
             capture_output=True,
         )
         self.assertEqual(
-            json.loads(result.stdout), json.loads((FIX / "cli-report.json").read_bytes())
+            json.loads(result.stdout),
+            json.loads((FIX / "cli-report.json").read_bytes()),
         )

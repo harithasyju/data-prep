@@ -12,7 +12,7 @@ import psutil
 from playwright.sync_api import sync_playwright
 
 
-def monitor(stop, samples):
+def monitor(stop, samples, cpu=None):
     root = psutil.Process()
     while not stop.wait(.025):
         rss = 0
@@ -20,6 +20,12 @@ def monitor(stop, samples):
             try:
                 if proc.name() == "chromium":
                     rss += proc.memory_info().rss
+                    if cpu is not None:
+                        usage = proc.cpu_times()
+                        value = usage.user + usage.system
+                        key = (proc.pid, proc.create_time())
+                        start = cpu.get(key, (value, value))[0]
+                        cpu[key] = (start, value)
             except psutil.NoSuchProcess:
                 pass
         samples.append(rss / 2**20)
@@ -29,7 +35,8 @@ def run(pw, origin, path):
     browser = pw.chromium.launch(executable_path="/usr/bin/chromium")
     stop = threading.Event()
     samples = []
-    thread = threading.Thread(target=monitor, args=(stop, samples), daemon=True)
+    cpu = {}
+    thread = threading.Thread(target=monitor, args=(stop, samples, cpu), daemon=True)
     thread.start()
     page = browser.new_page()
     page.route('**/*', lambda route: route.continue_() if
@@ -79,6 +86,7 @@ def run(pw, origin, path):
     phase('compare', lambda: page.click('#run-comparison'), '#records article')
     stop.set()
     thread.join()
+    stats['sampled_cpu_ms'] = round(1000 * sum(last - first for first, last in cpu.values()))
     stats['peak_RSS_MiB'] = round(max(samples))
     browser.close()
     return stats
